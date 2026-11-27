@@ -12,9 +12,15 @@
   <img src="https://img.shields.io/badge/runtime-Electron%20%2B%20Next.js-30343b" alt="Electron and Next.js">
 </p>
 
-[Demo](#gembot-in-action) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
+[Demo](#gembot-in-action) · [Chat cards](#chat-cards-and-rich-output) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
 
 ## GemBot in action
+
+![GemBot New Chat with an empty composer, agent and model controls, and quick actions](docs/media/new-chat.png)
+
+**New Chat** is the starting screen. Choose an agent and model, attach a file, or connect a workspace before sending a request.
+
+### Live HY4 Flash example
 
 ![GemBot Room showing a live HY4 Flash response with a Markdown table and a rendered LaTeX equation](docs/media/hy4-flash-room.png)
 
@@ -26,6 +32,66 @@ A live smoke test through `workbuddy/hy4flash` used three sample values. The mod
 <summary>See the Agents workspace</summary>
 
 ![GemBot Agent directory showing seven role profiles and their gem avatars](docs/media/agents.png)
+
+</details>
+
+## Chat cards and rich output
+
+The gallery uses the actual GemBot interface. The HY4 Flash screenshot above is from a live model run. Gallery examples use sample data to exercise the renderers and workflow states.
+
+| In chat | What GemBot renders |
+| --- | --- |
+| Tables and math | Scrollable Markdown tables and KaTeX for inline and display equations |
+| Code and plain text | Syntax-highlighted code with a copy action, plus plain-text blocks |
+| Flowcharts | Mermaid diagrams with zoom, source view, and SVG download |
+| Chart reports | KPI tiles and chart data tables, plus column, horizontal bar, stacked bar, line, area, pie, doughnut, scatter, radar, and gauge charts |
+| Images and file attachments | Image thumbnails and a full preview, plus text previews for text attachments |
+| Generated files and exports | Open generated files in the workspace, preview HTML inline or in the preview pane, and download exported artifacts |
+| Activity and evidence | Tool output, execution time, exit codes, edited-file diffs, and task handoffs with attached files and checks |
+| Approval and context | Approval requests or receipts, memory used or saved, and skills loaded |
+| Response metrics | Elapsed time, token count, and generation rate when available |
+
+<details>
+<summary><strong>Code, plain text and Mermaid flowcharts</strong></summary>
+
+![A Mermaid flowchart, syntax-highlighted JavaScript and a plain-text block in GemBot](docs/media/code-and-flowcharts.png)
+
+</details>
+
+<details>
+<summary><strong>Chart reports · all ten chart types</strong></summary>
+
+**Column, horizontal bar, and stacked bar**
+
+![GemBot comparison chart cards](docs/media/charts-comparison.png)
+
+**Line, area, and scatter**
+
+![GemBot trend and scatter chart cards](docs/media/charts-trends.png)
+
+**Pie, doughnut, radar, and gauge**
+
+![GemBot composition and gauge chart cards](docs/media/charts-distribution.png)
+
+</details>
+
+<details>
+<summary><strong>Image attachments, files, exports and HTML preview</strong></summary>
+
+![A GemBot conversation with attachments, generated files, a downloadable export and an HTML preview](docs/media/files-and-html-preview.png)
+
+![The GemBot image attachment viewer](docs/media/image-attachment-preview.png)
+
+![Expanded text preview for an attached CSV](docs/media/text-attachment-preview.png)
+
+![CSV document preview opened beside the conversation](docs/media/document-preview.png)
+
+</details>
+
+<details>
+<summary><strong>Activity, approval receipt, diffs, memory and skills</strong></summary>
+
+![GemBot Activity showing tool results, an approval receipt, a file diff, a task link, memory and skills](docs/media/activity-and-evidence.png)
 
 </details>
 
