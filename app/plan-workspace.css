@@ -1,0 +1,163 @@
+.studio[data-theme] .pixel-card { background:var(--popup-paper);border-color:var(--border);border-radius:14px;box-shadow:none;background-image:none; }
+/* A compact plan header above a task list and focused task content. */
+:is(.plan-popup,.rc-detail-popup) .plan-popup-hero {
+  min-height: 116px;
+  margin-bottom: 0;
+}
+:is(.plan-popup,.rc-detail-popup) .plan-popup-hero .profile-pixel-banner {
+  height: 100%;
+  opacity:.42;
+  mask-image:linear-gradient(black 5%, transparent);
+}
+:is(.plan-popup,.rc-detail-popup) .plan-popup-identity {
+  padding: 34px 88px 20px 24px;
+  gap: 15px;
+}
+:is(.plan-popup,.rc-detail-popup) .plan-popup-identity > .agent-avatar {
+  width: 48px;
+  height: 48px;
+  flex-basis: 48px;
+  border-radius: 13px;
+}
+:is(.plan-popup,.rc-detail-popup) .plan-popup-identity h1 {
+  font-size: 23px;
+  line-height: 1.25;
+  margin-bottom: 5px;
+}
+:is(.plan-popup,.rc-detail-popup) .plan-popup-identity small { margin-bottom: 7px; }
+:is(.plan-popup,.rc-detail-popup) .live-plans { gap: 20px; }
+:is(.plan-popup,.rc-detail-popup) .plan-progress-row { padding-bottom: 18px; }
+.plan-progress-row progress {
+  height: 5px;
+  border-radius: 0;
+  mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+}
+.plan-workspace {
+  display: grid;
+  grid-template-columns: minmax(170px, 26%) minmax(0, 1fr);
+  gap: 20px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.plan-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-self: start;
+  min-width: 0;
+  max-height: min(53dvh, 560px);
+  overflow-y: auto;
+}
+.plan-task-list > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 9px;
+  background: var(--popup-paper);
+}
+.plan-task-list h2,
+.plan-checklist-section h2 { margin: 0; font-size: 12px; font-weight: 650; }
+.plan-task-list > header > span { font-size: 11px; color: var(--muted); }
+.plan-task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.plan-task-rows { display:grid;gap:3px; }
+.plan-task-row:hover { background: var(--surface); }
+.plan-task-row[aria-pressed="true"] { background: var(--surface-2); border-color: var(--border); }
+.plan-task-main { display:grid;gap:3px;min-width:0; }
+.plan-task-row strong {
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  font-size:12px;
+  font-weight:600;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.plan-task-row small { font-size:11px;color:var(--muted);overflow-wrap:anywhere; }
+.plan-task-chevron { color:var(--muted);opacity:.55; }
+.plan-task-row[aria-pressed="true"] .plan-task-chevron { opacity:1; }
+.plan-task-status {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:var(--muted);
+  font-size:11px;
+  font-weight:500;
+  line-height:1.35;
+}
+.plan-task-status svg { flex:0 0 14px; }
+.plan-task-status[data-state="completed"] { color:var(--review-positive,#13816b); }
+.plan-task-status:is([data-state="failed"],[data-state="unverified"]) { color:var(--review-negative,#b83b56); }
+.plan-task-status[data-state="running"] { color:var(--ink); }
+.plan-progress-count { flex:none;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums; }
+.plan-task-content { min-width: 0; display: flex; flex-direction: column; gap: 23px; padding-left: 25px; border-left: 1px solid var(--border); }
+:is(.plan-popup,.rc-detail-popup) .plan-task-content .task-inspection {
+  background-image: none;
+  background-color: transparent;
+  border-radius: 0;
+  padding-bottom: 20px;
+}
+.plan-task-content .task-inspection-heading strong { font-size: 21px; }
+.plan-task-content .task-inspection-heading .plan-task-status { margin-inline-start:auto; }
+.plan-task-content .task-inspection-meta { gap: 5px 12px; }
+.plan-task-content .task-inspection-result { font-size:13px;line-height:1.75;min-width:0; }
+.plan-task-content .task-inspection-result > :first-child { margin-top:0; }
+.plan-task-content .task-inspection-result > :last-child { margin-bottom:0; }
+:is(.plan-popup,.rc-detail-popup) .task-conversation > header { font-size: 12px; }
+.plan-task-content .task-conversation-messages { max-height: none; }
+.plan-checklist-section { display: grid; gap: 12px; }
+.plan-dependencies { flex-shrink: 0; border-top: 1px solid var(--border); padding-top: 16px; }
+.plan-dependencies > summary { display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: 12px; padding: 3px 0; list-style: none; }
+.plan-dependencies > summary::after { content: "+"; font-size: 16px; color: var(--muted); margin-left: auto; }
+.plan-dependencies[open] > summary::after { content: "−"; }
+.plan-dependencies > summary small { color: var(--muted); font-size: 10px; }
+.plan-dependencies .task-graph-scroll { margin-top: 16px; }
+@media (max-width: 680px) {
+  :is(.plan-popup,.rc-detail-popup) .plan-popup-identity { padding: 34px 76px 20px 18px; }
+  :is(.plan-popup,.rc-detail-popup) .plan-popup-identity h1 { font-size: 20px; }
+  :is(.plan-popup,.rc-detail-popup) .plan-popup-identity > .agent-avatar { width: 42px; height: 42px; flex-basis: 42px; border-radius: 12px; }
+  .plan-workspace { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .plan-task-list { max-height: 215px; overflow-y: auto; }
+  .plan-task-list > header { position: sticky; top: 0; z-index: 1; background: var(--popup-paper); padding-top: 5px; }
+  .plan-task-content { padding-left: 0; border-left: 0; padding-top: 20px; border-top: 1px solid var(--border); }
+}
+/* Shared pixel surfaces outside the task list. */
+.square-pixel-motion { position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;image-rendering:pixelated; }
+.pixel-status { position:relative;isolation:isolate;overflow:hidden;border-radius:6px;padding:5px 8px;line-height:1.4;background:var(--surface-2);color:var(--ink); }
+.pixel-status > span { position:relative;z-index:1; }
+.pixel-status::before,.pixel-status::after { display:none!important; }
+
+/* Motion lives in a small status strip; task text stays on the panel paper. */
+.studio[data-theme] .pixel-status {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:0;
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  overflow:visible;
+}
+.pixel-status-strip { position:relative;display:inline-block;width:38px;height:10px;flex:0 0 38px;overflow:hidden; }
+/* Use the chart renderer for the full-width plan activity/completion bar. */
+.plan-pixel-progress { flex:1;min-width:30px; }
+.plan-pixel-track { position:relative;width:100%;height:10px;overflow:hidden;border-radius:3px;background:var(--surface-2); }
+.plan-pixel-track > span { position:absolute;inset:0 auto 0 0;display:block;height:100%; }
+.plan-pixel-activity { width:100%;background:color-mix(in srgb,var(--plan-progress-color) 18%,transparent); }
+.plan-pixel-fill { background:var(--plan-progress-color); }

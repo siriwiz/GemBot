@@ -1,0 +1,19 @@
+.pixel-chart-frame { position:relative;isolation:isolate;min-width:0;width:100%; }
+.pixel-chart-native { position:relative;min-width:0;z-index:1; }
+.pixel-chart-canvas { position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated; }
+.pixel-chart-frame[data-pixel-ready="true"] :is(.MuiBarChart-element,.MuiLineChart-area,.MuiPieChart-arc,.MuiRadarChart-seriesArea,.MuiGauge-valueArc) { opacity:.11; }
+.pixel-chart-frame[data-pixel-ready="true"] :is(.MuiLineChart-line,.MuiLineChart-mark,.MuiScatterChart-marker,.MuiRadarChart-seriesMark) { opacity:.45; }
+@media print {
+ .pixel-chart-canvas { display:none; }
+ .pixel-chart-frame[data-pixel-ready="true"] :is(.MuiBarChart-element,.MuiLineChart-area,.MuiLineChart-line,.MuiLineChart-mark,.MuiPieChart-arc,.MuiScatterChart-marker,.MuiRadarChart-seriesArea,.MuiRadarChart-seriesMark,.MuiGauge-valueArc) { opacity:1; }
+}
+
+.pixel-chart-frame[data-pixel-ready="true"] [data-pixel-shape="rect"] { opacity:.11; }
+.usage-chart .usage-stack > span:first-child,.usage-chart .usage-legend i:nth-of-type(2) { background:var(--usage-output-color,var(--mint)); }
+.usage-chart .usage-stack > span:last-child,.usage-chart .usage-legend i:first-of-type { background:var(--usage-input-color,var(--accent)); }
+@media print { .pixel-chart-frame[data-pixel-ready="true"] [data-pixel-shape="rect"] { opacity:1; } }
+
+/* Keep labels and hit targets available while the first pixel frame is prepared. */
+@media screen {
+ .pixel-chart-frame[data-pixel-ready="false"] :is(.MuiBarChart-element,.MuiLineChart-area,.MuiLineChart-line,.MuiLineChart-mark,.MuiPieChart-arc,.MuiScatterChart-marker,.MuiRadarChart-seriesArea,.MuiRadarChart-seriesMark,.MuiGauge-valueArc,[data-pixel-shape="rect"]) { opacity:0; }
+}

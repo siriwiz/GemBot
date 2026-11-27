@@ -1,0 +1,30 @@
+.conversation-tasks-popup{position:fixed;z-index:1250;width:min(448px,calc(100vw - 16px));max-height:min(590px,calc(100dvh - 80px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:17px;background:var(--chat-paper,var(--surface));color:var(--ink);box-shadow:0 14px 48px #0002;outline:none}
+.conversation-tasks-popup>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 14px;flex-shrink:0}
+.conversation-tasks-popup>header>div{display:grid;gap:5px;min-width:0}
+.conversation-tasks-popup>header strong{font-size:14px;font-weight:600}
+.conversation-tasks-popup>header small{font-size:11px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.conversation-tasks-popup>header .icon-btn{height:26px;width:26px;flex-shrink:0}
+.ct-tabs{display:flex;gap:5px;padding:0 12px 10px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.ct-tabs>button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-width:0;border:0;border-radius:8px;padding:8px 5px;background:transparent;color:var(--muted);font-size:11px}
+.ct-tabs>button[aria-selected=true]{background:var(--surface-2);color:var(--ink)}
+.ct-tabs>button>span{font-size:10px;font-variant-numeric:tabular-nums;opacity:.75}
+.ct-list{min-height:0;overflow:auto;overscroll-behavior:contain;padding:5px 7px}
+.ct-row{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:76px;padding:13px 10px;border:0;border-radius:10px;overflow:hidden;background:transparent;text-align:left;color:var(--ink)}
+.ct-row:hover{background:var(--surface-2)}
+.ct-row>.pixel-loading-field{inset:0 0 auto;height:3px;opacity:.8;pointer-events:none}
+.ct-row>.agent-avatar{width:32px;height:32px;flex:0 0 32px}
+.ct-copy{display:grid;gap:6px;min-width:0;flex:1}
+.ct-copy strong{font-size:12px;font-weight:500;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.ct-copy>small{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--quiet);font-variant-numeric:tabular-nums}
+.ct-state{display:grid;justify-items:end;gap:5px;max-width:98px;flex-shrink:0;color:var(--muted)}
+.ct-state small{font-size:9px;line-height:1.4;text-align:right}
+.ct-row[data-status=completed] .ct-state>svg{color:var(--review-positive,#54ad8a)}
+.ct-row:is([data-status=failed],[data-status=interrupted],[data-status=review],[data-status=unverified]) .ct-state{color:#cb765f}
+.ct-row>svg{flex-shrink:0;color:var(--quiet)}
+.ct-empty{display:grid;justify-items:center;gap:9px;padding:38px 20px;color:var(--muted);text-align:center}
+.ct-empty>svg{opacity:.55}.ct-empty strong{font-size:12px;font-weight:500;color:var(--ink)}.ct-empty p{font-size:11px;line-height:1.6;margin:0}
+.conversation-tasks-popup>footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 17px;border-top:1px solid var(--border);flex-shrink:0}
+.conversation-tasks-popup>footer>span{font-size:10px;color:var(--quiet)}
+.conversation-tasks-popup>footer>button{display:flex;align-items:center;gap:5px;font-size:11px;background:none;border:0;padding:2px;color:var(--ink)}
+.ct-error{font-size:11px;color:var(--muted);padding:10px 17px}.ct-error button{border:0;background:none;color:var(--ink);font-size:11px;margin-left:8px}
+@media(prefers-reduced-motion:reduce){.conversation-tasks-popup .pixel-loading-field *,.conversation-tasks-popup .pixel-loader *{animation:none!important}}

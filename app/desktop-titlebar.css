@@ -1,0 +1,19 @@
+.studio.studio-desktop { --desktop-titlebar-height:32px;padding-top:32px;box-sizing:border-box; }
+.desktop-titlebar { position:fixed;inset:0 0 auto;height:32px;z-index:100;background:var(--desktop-chrome,var(--bg));color:var(--muted);display:flex;align-items:center;padding:0 14px;font-size:11px;user-select:none;-webkit-app-region:drag;app-region:drag; }
+.desktop-titlebar span { letter-spacing:.02em; }
+
+/* Editors cover the conversation header while preserving native window controls. */
+.studio .overlay:has(.agent-editor-dialog),
+.studio .overlay:has(.user-editor-dialog) {
+  top:var(--desktop-titlebar-height,0px);
+  padding-top:16px;
+  backdrop-filter:blur(2px);
+  -webkit-backdrop-filter:blur(2px);
+}
+
+@media(max-width:680px) {
+ .studio .overlay:has(.agent-editor-dialog),
+ .studio .overlay:has(.user-editor-dialog) {
+   padding-top:8px;
+ }
+}

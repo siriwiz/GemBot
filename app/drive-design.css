@@ -1,0 +1,54 @@
+/* Drive layout responds to its available content width. */
+.drive-page .gem-drive-layout{grid-template-columns:204px minmax(0,1fr)}
+.drive-page .gem-drive-rail{padding:18px 12px}
+.drive-page .gem-drive-search{margin-bottom:16px}
+.drive-page .gem-drive-search input{font-size:12px}
+.drive-page .gem-drive-clear{display:grid;place-items:center;flex:0 0 18px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
+.drive-page .gem-drive-rail nav>button{font-size:13px;min-height:38px;padding:9px 10px;gap:10px}
+.drive-page .gem-drive-rail small{font-size:11px;font-variant-numeric:tabular-nums}
+.drive-page .gem-drive-rail h3{font-size:11px;line-height:1.5;margin:26px 10px 10px}
+.drive-page .gem-drive-rail>p{font-size:12px;margin:10px;line-height:1.6}
+.drive-page .gem-drive-main{padding:22px 0 24px 24px;container-type:inline-size;container-name:drive-files}
+.gem-drive-library-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+.gem-drive-library-head>div:first-child{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}
+.gem-drive-library-head h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.35px;line-height:1.4;overflow-wrap:anywhere}
+.gem-drive-library-head [role=status]{font-size:12px;color:var(--muted)}
+.gem-drive-view-switch{display:flex;align-items:center;flex-shrink:0;gap:2px;padding:3px;border-radius:9px;background:var(--surface-2)}
+.gem-drive-view-switch button{display:grid;place-items:center;width:32px;height:30px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer}
+.gem-drive-view-switch button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #00000012}
+.drive-page .gem-drive-types{gap:5px;margin:0 0 20px;padding:0 0 4px}
+.drive-page .gem-drive-types button{font-size:12px;padding:7px 10px;min-height:32px;line-height:1.3}
+.drive-page .gem-drive-types span{font-size:11px;font-variant-numeric:tabular-nums}
+.drive-page .gem-drive-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;align-items:stretch}
+.drive-page .gem-drive-card{display:flex;flex-direction:column;min-height:194px;padding:20px;border-radius:14px;margin:0;transition:background .15s}
+.drive-page .gem-drive-card-title{gap:12px;align-items:center}
+.drive-page .gem-drive-card-title strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:1.45;font-weight:600;letter-spacing:-.12px;overflow-wrap:anywhere}
+.drive-page .gem-file-extension{width:42px;height:44px;flex:0 0 42px;font-size:10px;letter-spacing:.02em;border-radius:9px}
+.drive-page .gem-drive-card>p{font-size:13px;line-height:1.6;margin:17px 0 20px;-webkit-line-clamp:3}
+.drive-page .gem-drive-card>footer{font-size:11px;line-height:1.4;align-items:center;gap:8px;margin-top:auto;padding-top:13px}
+.drive-page .gem-drive-card>footer time{margin-left:auto;white-space:nowrap;font-size:11px}
+.drive-page .gem-drive-card>img{width:calc(100% + 40px);margin:-20px -20px 20px;aspect-ratio:16/10;max-height:200px;object-fit:cover;border-radius:13px 13px 0 0}
+.gem-drive-list-heading,.gem-drive-list-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 118px 16px;align-items:center;gap:16px}
+.gem-drive-list-heading{padding:0 16px 12px;font-size:11px;line-height:1.5;color:var(--muted);border-bottom:1px solid var(--border)}
+.gem-drive-list ul{list-style:none;padding:0;margin:0}
+.gem-drive-list li{margin:0;border-bottom:1px solid var(--border)}
+.gem-drive-list-row{width:100%;min-height:78px;padding:14px 16px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer;transition:background .15s}
+.gem-drive-list-row:hover{background:var(--surface-2)}
+.gem-drive-list-name{display:flex;gap:13px;align-items:center;min-width:0}
+.gem-drive-list-name>span:last-child{min-width:0}
+.gem-drive-list-name strong{font-size:14px;line-height:1.5;font-weight:550;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.gem-drive-list-name small{display:block;max-width:100%;font-size:11px;color:var(--muted);line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.gem-drive-list-kind,.gem-drive-list-date{font-size:12px;line-height:1.5;color:var(--muted)}
+.gem-drive-list-row>svg{color:var(--muted)}
+.drive-page .gem-drive-empty h2{font-size:19px;line-height:1.4}.drive-page .gem-drive-empty p{font-size:13px}
+.drive-page .gem-drive-folder h2{font-size:18px}.drive-page .gem-drive-folder p{font-size:13px}
+.drive-page :is(.gem-drive-card,.gem-drive-list-row,.gem-drive-view-switch button,.gem-drive-rail button):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@container drive-files (max-width:580px){.gem-drive-list-heading,.gem-drive-list-row{grid-template-columns:minmax(0,1fr) 88px 14px;gap:10px}.gem-drive-list-heading>span:nth-child(2),.gem-drive-list-kind{display:none}.gem-drive-list-row{padding:13px 8px}.gem-drive-list-heading{padding-left:8px;padding-right:8px}.gem-drive-list-date{font-size:11px}.gem-drive-library-head>div:first-child{gap:4px 10px}}
+@media(max-width:1000px) and (min-width:701px){.drive-page .gem-drive-layout{grid-template-columns:180px minmax(0,1fr)}.drive-page .gem-drive-main{padding-left:18px}}
+@media(max-width:700px){.drive-page .gem-drive-layout{grid-template-columns:1fr}.drive-page .gem-drive-rail{padding:16px 0}.drive-page .gem-drive-main{padding:22px 0}.drive-page .gem-drive-rail nav>button{flex-shrink:0}.drive-page .gem-drive-library-head{align-items:flex-start}.drive-page .gem-drive-library-head>div:first-child{display:grid;gap:5px}.drive-page .gem-drive-search{max-width:240px}.drive-page .gem-drive-card{min-height:186px}}
+@media(prefers-reduced-motion:reduce){.drive-page .gem-drive-card,.gem-drive-list-row{transition:none}}
+
+.drive-page .project-browser-bar nav button{font-size:13px;min-height:32px}
+.drive-page .workspace-file-list{display:grid;gap:4px}
+.drive-page .workspace-file-row{font-size:14px;min-height:44px;padding:10px 12px;gap:12px;width:100%}
+.drive-page .workspace-file-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

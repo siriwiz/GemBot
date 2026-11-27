@@ -1,0 +1,10 @@
+name = "gembot-auth"
+main = "google-auth-worker.mjs"
+compatibility_date = "2026-11-27"
+workers_dev = true
+
+[vars]
+# Set GEMBOT_BROKER_ORIGIN to your deployed HTTPS Worker origin.
+
+[observability]
+enabled = false

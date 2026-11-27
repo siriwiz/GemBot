@@ -1,0 +1,92 @@
+/* Management pages: content-first layouts with no global top bar. */
+.studio[data-theme] .main-manage { background:var(--bg); }
+.main-manage .management-scroll { padding:42px clamp(24px,3.5vw,56px) 48px;scroll-padding-top:28px; }
+.studio .main-manage .management { width:100%;max-width:1280px;margin:0 auto;padding:0; }
+.main-manage .page-heading { display:grid;grid-template-columns:minmax(200px,1fr) auto;align-items:start;gap:24px;margin:0 0 32px; }
+.main-manage .page-heading-copy { min-width:0;max-width:620px; }
+.main-manage .page-heading h1,.main-manage .memory-title h1 { font-size:clamp(28px,2.6vw,36px);font-weight:650;letter-spacing:-.045em;line-height:1.15; }
+.main-manage .page-heading p { max-width:56ch;margin-top:12px;font-size:13px;line-height:1.75; }
+.main-manage .page-kicker { display:none; }
+.page-heading-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px;min-width:0; }
+.page-heading-actions:empty { display:none; }
+.page-primary-actions { display:flex;align-items:center;gap:8px; }
+.workspace-page-tools { display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px;min-width:0; }
+.studio[data-theme] .workspace-page-tools :is(.icon-btn,.usage-icon-only) { display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;min-width:34px;max-width:34px;height:34px;min-height:34px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--muted);box-shadow:none; }
+.studio[data-theme] .workspace-page-tools .mobile-menu { display:none; }
+.studio[data-theme] .workspace-page-tools :is(.icon-btn,.usage-icon-only):hover { color:var(--ink);background:var(--surface-2); }
+.studio[data-theme] .workspace-page-tools .workforce-trigger { min-width:168px;max-width:210px;height:40px;border-radius:11px; }
+.workspace-page-tools .workforce-trigger .agent-avatar { width:30px;height:30px; }
+.workspace-page-tools .workforce-identity { max-width:120px; }
+.main-manage .panel { border-radius:16px;box-shadow:0 2px 10px #00000004; }
+.main-manage .collection-grid { gap:18px; }
+.main-manage .collection-card { padding:24px;min-height:180px;display:flex;flex-direction:column; }
+.main-manage .collection-card > p { line-height:1.75;margin-top:16px;flex:1; }
+.main-manage .collection-actions { margin-top:24px;padding-top:16px;border-top:1px solid var(--border); }
+.main-manage .collection-card .agent-avatar { width:40px;height:40px; }
+.main-manage .library-list { overflow:hidden; }
+.main-manage .library-row { padding-block:20px; }
+.main-manage .studio-filters { margin-bottom:20px; }
+.main-manage .studio-filters input { min-height:38px;border-radius:10px; }
+.main-manage .report-stats { gap:16px; }
+.main-manage .memory-library { max-width:1600px; }
+.main-manage .memory-header { gap:24px;margin-bottom:28px;align-items:flex-start; }
+.main-manage .memory-title { align-items:flex-start; }
+.main-manage .memory-title > span { width:44px;height:44px;flex-basis:44px;border-radius:13px;background:var(--surface);border-color:var(--border); }
+.main-manage .memory-title p { margin-top:10px;line-height:1.7; }
+.main-manage .memory-toolbar { padding:8px 0 18px; }
+/* Settings reads as a single page, with a quiet navigation rail. */
+.main-manage .settings-scroll { display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-rows:auto auto;align-content:start;column-gap:32px; }
+.main-manage .settings-hub { display:contents; }
+.main-manage .settings-hub > header { grid-column:1 / -1;display:flex;align-items:flex-start;justify-content:space-between;gap:28px;margin:0 0 36px; }
+.main-manage .settings-heading-copy { min-width:0; }
+.main-manage .settings-kicker { display:none; }
+.main-manage .settings-hub h1 { margin:0 0 12px;font-size:34px;font-weight:650;letter-spacing:-.045em; }
+.main-manage .settings-hub header p { max-width:60ch;font-size:13px;line-height:1.75; }
+.main-manage .settings-sections { grid-column:1;grid-row:2;align-self:start;position:sticky;top:0;display:grid;grid-template-columns:1fr;gap:7px;padding:0;background:transparent;border:0;border-radius:0; }
+.main-manage .settings-sections button { min-height:68px;padding:12px;gap:10px;border-radius:12px; }
+.main-manage .settings-sections button[aria-current="page"] { background:var(--surface);border-color:var(--border);box-shadow:0 2px 8px #00000004; }
+.main-manage .settings-sections small { white-space:normal;font-size:10px;line-height:1.6; }
+.main-manage .settings-sections button > svg { display:none; }
+.main-manage .settings-scroll > .management { grid-column:2;grid-row:2;max-width:none;margin:0;min-width:0; }
+.main-manage .settings-scroll .page-heading { gap:16px;margin-bottom:24px; }
+.main-manage .settings-scroll .page-heading h1 { font-size:25px; }
+.main-manage .settings-scroll .settings-panel { border-radius:16px; }
+@media(min-width:1700px) { .main-manage .collection-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:1180px) {
+ .main-manage .settings-scroll { grid-template-columns:minmax(0,1fr);row-gap:24px; }
+ .main-manage .settings-hub > header { margin-bottom:4px; }
+ .main-manage .settings-sections { grid-column:1;grid-row:2;position:static;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:5px;border:1px solid var(--border);border-radius:14px;background:var(--surface-2); }
+ .main-manage .settings-sections button { min-height:46px;padding:9px 8px; }
+ .main-manage .settings-sections small { display:none; }
+ .main-manage .settings-section-icon { width:26px;height:26px;flex-basis:26px; }
+ .main-manage .settings-sections strong { font-size:11px; }
+ .main-manage .settings-scroll > .management { grid-column:1;grid-row:3; }
+ .main-manage .page-heading { grid-template-columns:minmax(0,1fr);gap:20px; }
+ .page-heading-actions { justify-content:space-between; }
+}
+@media(max-width:720px) {
+ .main-manage .management-scroll { padding:24px 16px 32px; }
+ .main-manage .page-heading { margin-bottom:26px;gap:18px; }
+ .main-manage .page-heading h1,.main-manage .memory-title h1,.main-manage .settings-hub h1 { font-size:28px; }
+ .main-manage .page-heading p { margin-top:9px;font-size:12px; }
+ .main-manage .settings-hub > header { flex-direction:column;gap:18px; }
+ .workspace-page-tools { justify-content:flex-start;gap:6px; }
+ .studio[data-theme] .workspace-page-tools .mobile-menu { display:inline-flex; }
+ .studio[data-theme] .workspace-page-tools .workforce-trigger { min-width:142px;max-width:178px;width:clamp(142px,42vw,178px); }
+ .studio[data-theme] .workspace-page-tools .workforce-trigger .workforce-identity { display:grid;max-width:95px; }
+ .page-heading-actions { justify-content:flex-start;gap:14px; }
+ .main-manage .collection-grid { grid-template-columns:minmax(0,1fr);gap:14px; }
+ .main-manage .collection-card { padding:20px; }
+ .main-manage .memory-header { gap:20px; }
+ .main-manage .memory-title > span { display:none; }
+ .main-manage .settings-sections { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .main-manage .settings-scroll .page-heading h1 { font-size:23px; }
+}
+
+.studio .workspace-page-tools .usage-icon-only > svg:last-child { display:block; }
+@media(max-width:720px) { .studio[data-theme] .workspace-page-tools .open-sidebar { display:none; } }
+
+/* Minimal navigation on the headerless New Chat welcome. */
+.new-chat-page .new-chat-nav { position:absolute;top:16px;left:16px;z-index:4;display:flex;align-items:center;gap:6px; }
+.studio[data-theme] .new-chat-nav .icon-btn { width:34px;height:34px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:none; }
+

@@ -1,0 +1,104 @@
+{
+  "name": "prism-agent-studio",
+  "version": "3.9.39",
+  "private": true,
+  "description": "Personal workspace for AI agents, models and tools",
+  "author": "Prism Studio",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port 3210",
+    "build": "next build",
+    "start": "node desktop/start-web.mjs",
+    "desktop:build": "npm run build && node desktop/stage.mjs && electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "2.0.0-r.1",
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@fontsource-variable/inter": "^5.2.0",
+    "@fontsource/noto-sans-thai": "^5.2.0",
+    "@mui/material": "9.5.0",
+    "@mui/x-charts": "9.17.0",
+    "@napi-rs/keyring": "2.1.2",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/tha": "1.0.0",
+    "@untitledui/file-icons": "0.0.9",
+    "@xyflow/react": "12.12.1",
+    "acorn": "8.15.0",
+    "ajv": "^8.20.0",
+    "cheerio": "1.2.0",
+    "d3-force": "3.0.0",
+    "diff": "9.0.0",
+    "exceljs": "^3.4.0",
+    "highlight.js": "11.12.0",
+    "ipaddr.js": "2.5.0",
+    "katex": "^0.19.1",
+    "lucide-react": "^0.577.0",
+    "mammoth": "1.13.0",
+    "mermaid": "12.3.0",
+    "next": "16.4.6",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38",
+    "playwright-core": "1.65.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "6.0.0",
+    "tesseract.js": "7.0.0",
+    "undici": "^7.0.0"
+  },
+  "devDependencies": {
+    "electron": "45.3.1",
+    "electron-builder": "^25.1.0"
+  },
+  "build": {
+    "appId": "local.prism.agentstudio",
+    "productName": "GemBot",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "desktop/storage.cjs",
+      "desktop/event-bridge.cjs",
+      "desktop/prism.ico",
+      "desktop/titlebar.cjs",
+      "desktop/titlebar-preload.cjs",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "extraResources": [
+      {
+        "from": ".next/standalone",
+        "to": "server",
+        "filter": [
+          "**/*",
+          "!node_modules/**",
+          "!release/**",
+          "!prism-web.*.log"
+        ]
+      },
+      {
+        "from": ".next/standalone/node_modules",
+        "to": "server/node_modules",
+        "filter": [
+          "**/*",
+          "!electron/**"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "GemBot-Setup-${version}.${ext}",
+      "icon": "desktop/prism.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "license": "MIT"
+}

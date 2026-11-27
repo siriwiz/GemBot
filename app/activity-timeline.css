@@ -1,0 +1,103 @@
+/* One quiet Activity disclosure; each action remains inspectable. */
+.chat-page .activity-timeline{margin:4px 0 10px;}
+.chat-page .activity-timeline>summary{padding:3px 0;min-height:28px;width:fit-content;gap:7px;}
+.chat-page .activity-timeline>summary strong{font-weight:500;font-size:13px;}
+.chat-page .activity-timeline>.chat-detail-list{border-left:0;margin:0;padding:0;gap:0;}
+.chat-page .activity-timeline .chat-detail-item{border:0;background:transparent;margin:0;}
+.chat-page .activity-timeline .chat-detail-row{display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 0;background:transparent;border:0;border-radius:4px;font-size:12px;color:var(--muted);}
+.chat-page .activity-timeline .chat-detail-row:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 3%,transparent);}
+.chat-page .activity-timeline .activity-tool-icon,.chat-page .activity-thought>summary>svg:first-child{flex:0 0 14px;opacity:.8;}
+.chat-page .activity-tool-name{flex:0 0 auto;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:450;}
+.chat-page .activity-detail{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8;}
+.chat-page .activity-timeline .chat-chevron{flex:0 0 12px;margin-left:0;opacity:.45;}
+.chat-page .activity-timeline .chat-tool-output{margin:2px 0 8px 22px;padding:8px 10px;border-left:1px solid var(--border);background:transparent;}
+.chat-page .activity-timeline [data-outcome=error]>.chat-detail-row{color:var(--danger,#ef6464);}
+.activity-thought-duration{font-size:11px;opacity:.75;margin:0 0 8px;}
+.chat-page .activity-timeline .chat-files{margin-top:4px;}
+.chat-page .activity-timeline .chat-disclosure>summary,.chat-page .activity-timeline .chat-files>header{font-size:12px;}
+.chat-page .gem-work-status{gap:7px;color:var(--muted);font-size:13px;}
+.chat-page .gem-work-status>span[role=status]{min-width:0;}
+.gem-work-motion{color:var(--accent,var(--ink));flex:0 0 20px;overflow:visible;}
+.gem-work-facets{transform-origin:12px 12px;animation:gem-work-float 1.8s ease-in-out infinite;}
+.gem-work-shine{animation:gem-work-facet 1.8s ease-in-out infinite;opacity:.2;}
+@keyframes gem-work-float{0%,100%{transform:translateY(1px) rotate(-9deg)}50%{transform:translateY(-1px) rotate(9deg)}}
+@keyframes gem-work-facet{0%,100%{opacity:.15}50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){.gem-work-facets,.gem-work-shine{animation:none;}}
+/* Match nested evidence labels to the 14px tool icon + 8px gutter. */
+.chat-page .activity-timeline .chat-disclosure>summary,.chat-page .activity-timeline .chat-files>header{padding:4px 0;min-height:30px;gap:8px;}
+.chat-page .activity-timeline .chat-disclosure-icon,.chat-page .activity-timeline .chat-files>header>svg{width:14px;flex:0 0 14px;}
+.chat-page .activity-timeline .chat-disclosure-icon>svg{width:14px;height:14px;}
+.chat-page .activity-timeline .chat-disclosure>summary strong,.chat-page .activity-timeline .chat-files>header strong{font-size:12px;font-weight:450;}
+.chat-page .gem-work-status{color:#7c3aed;}
+.studio[data-theme=black] .gem-work-status,.studio[data-theme=dark] .gem-work-status{color:#b794ff;}
+.chat-page .gem-work-status .gem-work-motion,.chat-page .gem-work-status .running-time{color:inherit;}
+
+.chat-page .chat-live-activity {
+  min-width:0;
+  margin:0 0 3px;
+  border-bottom:1px solid var(--border);
+  color:var(--muted);
+  font-size:12px;
+}
+.chat-page div.chat-live-activity {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:28px;
+}
+.chat-page .chat-live-activity strong { font-weight:500; }
+.chat-page .chat-live-activity .chat-disclosure-aside {
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .chat-page .gem-shimmer-row { --gem-work-glint: #5826b4; }
+  .studio:is([data-theme="black"], [data-theme="dark"]) .chat-page .gem-shimmer-row { --gem-work-glint: #efe4ff; }
+
+  .chat-page .gem-work-status.gem-shimmer-row > :is(.gem-work-label[role="status"], .gem-work-separator, .running-time),
+  .chat-page .chat-live-activity > strong,
+  .chat-page .chat-live-activity > summary > :is(strong,.chat-disclosure-aside) {
+    background-image: linear-gradient(108deg, currentColor 38%, var(--gem-work-glint) 50%, currentColor 62%);
+    background-size: 240% 100%;
+    background-repeat: no-repeat;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gem-work-sweep 2.8s ease-in-out infinite;
+  }
+
+  .chat-page .gem-shimmer-row :is(.gem-work-motion,.chat-disclosure-icon,.chat-chevron),
+  .chat-page div.chat-live-activity > svg {
+    animation: gem-work-icon-glint 2.8s ease-in-out infinite;
+  }
+
+  .chat-page .gem-work-status.gem-shimmer-row > :is(.gem-work-separator,.running-time),
+  .chat-page .chat-live-activity > summary > .chat-disclosure-aside {
+    animation-delay: .22s;
+  }
+}
+
+@keyframes gem-work-sweep {
+  0% { background-position: 100% 50%; }
+  70%, 100% { background-position: 0% 50%; }
+}
+@keyframes gem-work-icon-glint {
+  0%, 48%, 100% { color:inherit; }
+  23% { color:var(--gem-work-glint); }
+}
+/* Residual attachments/exports are compact rows too, without a second Files card. */
+.chat-page .activity-timeline .chat-files{border:0;border-radius:0;background:transparent;padding:0;}
+.chat-page .activity-timeline .chat-files>header{display:none;}
+.chat-page .activity-timeline .chat-file-list{border:0;border-radius:0;box-shadow:none;background:transparent;gap:0;}
+.chat-page .activity-timeline .chat-file-row{display:flex;gap:8px;min-height:30px;padding:4px 0;border:0;border-radius:4px;background:transparent;}
+.chat-page .activity-timeline .chat-file-icon{width:14px;height:16px;flex:0 0 14px;border:0;border-radius:0;background:transparent;padding:0;}
+.chat-page .activity-timeline .chat-file-icon>svg{width:14px;height:14px;}
+.chat-page .activity-timeline .chat-row-name{display:flex;align-items:center;gap:8px;min-width:0;}
+.chat-page .activity-timeline .chat-row-name strong{font-size:12px;font-weight:450;}
+.chat-page .activity-timeline .chat-row-name small{font-size:11px;}
+.chat-page .activity-timeline .chat-detail-row>.chat-line-counts{margin-left:4px;font-size:10px;}
+.chat-page .activity-timeline .code-card{margin:4px 0;max-width:100%;}
+.chat-page .activity-timeline .code-card-content{max-height:320px;}
+.activity-think-time{font-size:10px;color:var(--quiet);font-variant-numeric:tabular-nums;flex:0 0 auto;}

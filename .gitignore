@@ -1,0 +1,10 @@
+node_modules/
+.next/
+release/
+.env*
+!.env.example
+*.log
+.next-*/
+.dev.vars*
+.wrangler/
+/GEMINI-HANDOFF.md

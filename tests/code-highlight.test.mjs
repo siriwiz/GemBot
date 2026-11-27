@@ -1,0 +1,6 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {highlightCode,codeLanguageLabel} from "../lib/code-highlight.mjs";
+test("common code languages and aliases produce syntax tokens",()=>{for(const [language,source] of [["js",'const n = 42; console.log("hi")'],["ts","const n: number = 42;"],["python",'def greet():\n  return "hi"'],["json",'{"name":"GemBot","n":42}'],["css",".card { color: red; }"],["html",'<h1 title="hi">Hello</h1>'],["ps1",'Get-ChildItem -Path "F:\\Bot"'],["sql","SELECT * FROM users WHERE id = 42;"]])assert.match(highlightCode(source,language),/hljs-/u,language);});
+test("plaintext and unknown languages preserve raw text instead of guessing",()=>{for(const language of ["","text","plaintext","txt","not-a-language"])assert.equal(highlightCode('<script>alert(1)</script>',language),null);assert.equal(codeLanguageLabel("js"),"JavaScript");assert.equal(codeLanguageLabel("text"),"Plain text");});
+test("highlighting escapes HTML payloads and handles incomplete streamed source",()=>{assert.doesNotMatch(highlightCode('<script>window.bad=1</script>',"html"),/<script>/u);for(const source of ['const x = "','function fn(',"<div title=",'{"x":'])assert.equal(typeof highlightCode(source,"js"),"string");});

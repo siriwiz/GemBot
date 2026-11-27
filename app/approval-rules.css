@@ -1,0 +1,20 @@
+.delegation-panel { margin: 0 0 18px; }
+.delegation-panel .inline-approval-heading { display: grid; gap: 3px; }
+.delegation-panel .inline-approval-heading small { line-height: 1.35; }
+.delegation-section { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; margin-top: 8px; }
+.delegation-section h3 { margin: 4px 0; font-size: 13px; font-weight: 650; color: var(--ink); }
+.delegation-entry { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.delegation-entry strong { font-size: 13px; }
+.delegation-entry code { overflow-wrap: anywhere; }
+.delegation-entry small { color: var(--muted); font-size: 11px; }
+.delegation-entry .btn { justify-self: start; margin-top: 4px; }
+.delegation-entry ul { margin: 5px 0 0; padding-inline-start: 22px; }
+.delegation-scope { flex: 1 1 100%; display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.delegation-scope summary { cursor: pointer; width: fit-content; color: var(--ink); }
+.delegation-scope p { margin: 7px 0; }
+.delegation-receipt { margin: 0; padding: 0 14px 10px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.delegation-receipt summary { cursor: pointer; }
+
+
+.approval-repeat-note { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.approval-check-source summary { padding: 6px 9px; cursor: pointer; font-size: 12px; color: var(--muted); }

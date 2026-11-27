@@ -1,0 +1,12 @@
+import test from'node:test';import assert from'node:assert/strict';import{createThoughtRecorder,activityTimeline}from'../lib/thought-timeline.mjs';
+test('actual thought bursts remain separate around tools with stable positions and durations',()=>{let now=0;const answer={id:'answer',events:[]},rec=createThoughtRecorder(answer,{clock:()=>now,wall:()=>1000+now});rec.append('First ',0);now=20;rec.append('thought',0);now=40;rec.finish();answer.events.push({name:'Read'});now=50;rec.append('Second thought',1);now=80;rec.finish();answer.events.push({name:'Search'});rec.append('Final thought',2);rec.finish();assert.deepEqual(activityTimeline(answer.events,answer.thoughtSegments).map(r=>r.kind==='thought'?r.value.text:r.value.name),['First thought','Read','Second thought','Search','Final thought']);assert.deepEqual(answer.thoughtSegments.map(s=>s.elapsedMs),[40,30,0]);assert.equal(new Set(answer.thoughtSegments.map(s=>s.id)).size,3);});
+test('text-only models produce no thought rows and interrupted thoughts keep their text',()=>{const answer={id:'a',events:[]},rec=createThoughtRecorder(answer);rec.append('  ',0);assert.equal(answer.thoughtSegments,undefined);rec.append('Real partial thought',0);rec.finish('interrupted');assert.equal(answer.thoughtSegments[0].status,'interrupted');assert.equal(activityTimeline([],answer.thoughtSegments)[0].value.text,'Real partial thought');});
+
+import {missionReply,missionDisplayHistory} from '../lib/mission-dialogue.mjs';
+test('room team tasks preserve per-round thoughts both live and after final handoff',()=>{
+ const segments=[{id:'think',text:'Actual thought',beforeEventIndex:0,elapsedMs:20}],task={id:'task',agentId:'prism',role:'builder',title:'Build',dependsOn:[],status:'running',attempts:1,startedAt:1,answer:{thought:'Actual thought',thoughtMs:20,thoughtSegments:segments,events:[]}};
+ const run={id:'run',status:'running',startedAt:1,input:{agent:{id:'prism',name:'Gem'}},mission:{tasks:[task],replies:[]}};
+ assert.deepEqual(missionDisplayHistory(run)[0].thoughtSegments,segments);
+ task.summary='Done';task.status='completed';assert.deepEqual(missionReply(run,task).thoughtSegments,segments);
+});
+test('reported stream durations are retained on journal replay rather than replay CPU time',()=>{const answer={id:'replayed',events:[]},rec=createThoughtRecorder(answer,{clock:()=>0});rec.append('Recorded thought',0,0);rec.finish('completed',142);assert.equal(answer.thoughtSegments[0].elapsedMs,142);});

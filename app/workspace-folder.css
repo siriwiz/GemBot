@@ -1,0 +1,20 @@
+.workspace-folder-control{min-width:0;max-width:46%}
+.workspace-folder-control>.composer-folder{max-width:100%}
+.workspace-folder-popover{position:fixed;inset:auto;margin:0;width:min(312px,calc(100vw - 16px));padding:6px;border:1px solid var(--control-border,var(--border));border-radius:12px;background:var(--control-fill,var(--surface));color:var(--ink);box-shadow:0 12px 40px #0002;overflow:auto;overscroll-behavior:contain;visibility:hidden;font-size:12px}
+.workspace-folder-popover:popover-open[data-positioned=true]{visibility:visible}
+.workspace-folder-popover::backdrop{background:transparent}
+.workspace-folder-popover header{padding:7px 8px 9px;font-size:11px;font-weight:600;color:var(--muted)}
+.workspace-folder-popover button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 8px;border:0;border-radius:7px;background:transparent;text-align:left;color:var(--ink)}
+.workspace-folder-popover button:hover:not(:disabled){background:var(--control-active,var(--surface-2))}
+.workspace-folder-popover button:disabled{opacity:.55}
+.workspace-folder-popover button>svg{flex-shrink:0;color:var(--muted)}
+.workspace-folder-popover button>span{min-width:0;flex:1}
+.workspace-folder-recents{padding-bottom:5px;margin-bottom:5px;border-bottom:1px solid var(--border)}
+.workspace-folder-recents strong,.workspace-folder-recents small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-folder-recents strong{font-size:12px;font-weight:500}
+.workspace-folder-recents small{margin-top:3px;font-size:10px;color:var(--quiet)}
+.workspace-folder-popover .workspace-folder-enter{font-size:11px;color:var(--muted);padding-left:33px}
+.workspace-folder-popover form{display:flex;gap:5px;padding:5px}
+.workspace-folder-popover form input{min-width:0;width:100%;padding:7px 8px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;color:var(--ink);font-size:11px}
+.workspace-folder-popover form button{width:auto;flex-shrink:0;font-size:11px;padding:7px 8px;background:var(--surface-2)}
+.workspace-folder-popover p{font-size:11px;line-height:1.5;color:var(--muted);padding:7px 8px}

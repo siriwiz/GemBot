@@ -1,0 +1,83 @@
+.prism-avatar-art { display:block;width:100%;height:100%;position:relative;background:transparent; }
+.prism-avatar-art svg { display:block;width:100%;height:100%;overflow:visible; }
+.agent-avatar.avatar-prism { display:block;background:transparent!important;box-shadow:none!important;border:0!important;overflow:visible;padding:0; }
+.prism-avatar-art .gem-motion { transform-origin:70px 70px;animation:gem-levitate calc(3.4s / var(--gem-speed,1)) ease-in-out infinite;animation-play-state:paused; }
+.prism-avatar-art[data-motion=running] .gem-motion { animation-play-state:running; }
+.prism-avatar-art[data-preset=pulse] .gem-motion { animation-name:gem-pulse;animation-duration:calc(2s / var(--gem-speed,1)); }
+.prism-avatar-art[data-preset=orbital] .gem-motion { animation-name:gem-orbital;animation-duration:calc(4.4s / var(--gem-speed,1)); }
+.prism-avatar-art[data-preset=cyber] .gem-motion { animation-name:gem-cyber;animation-timing-function:steps(1,end);animation-duration:calc(2.6s / var(--gem-speed,1)); }
+.prism-avatar-art[data-preset=bounce] .gem-motion { animation-name:gem-bounce;animation-duration:calc(1.25s / var(--gem-speed,1)); }
+.gem-shimmer { animation:gem-shimmer 3s ease-in-out infinite;animation-play-state:paused;opacity:.4; }
+.gem-particle { animation:gem-spark 2s ease-in-out infinite;animation-play-state:paused; }
+.prism-avatar-art[data-motion=running] :is(.gem-shimmer,.gem-particle) { animation-play-state:running; }
+@keyframes gem-levitate { 50% { transform:translateY(-6px) rotate(1.8deg); } }
+@keyframes gem-pulse { 50% { transform:scale(1.055); } }
+@keyframes gem-orbital { 25%{transform:translate(5px,-5px) rotate(3deg);}50%{transform:translate(0,-9px);}75%{transform:translate(-5px,-5px) rotate(-3deg);} }
+@keyframes gem-cyber { 9%,15%{transform:translateX(-2px);}12%,18%{transform:translateX(2px);}20%,100%{transform:none;} }
+@keyframes gem-bounce { 35%{transform:translateY(-7px) scale(1.02,.98);}65%{transform:scale(.99,1.01);} }
+@keyframes gem-shimmer { 60%,100%{transform:translateX(300px);} }
+@keyframes gem-spark { 50%{opacity:.1;transform:translateY(-6px);} }
+.agent-appearance-studio { display:grid;gap:18px;min-width:0; }
+.gem-source-picker { display:flex;flex-wrap:wrap;gap:7px; }
+.gem-source-picker button,.gem-stage-actions button,.gem-controls nav button,.gem-style-picker button { display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:9px;padding:9px 11px;font-size:11px; }
+.gem-source-picker button[aria-pressed=true],.gem-controls nav button[aria-pressed=true],.gem-style-picker button[aria-pressed=true] { background:var(--surface-2);color:var(--ink);border-color:var(--muted); }
+.gem-source-picker button:disabled { opacity:.4;cursor:not-allowed; }
+.gem-studio-grid { display:grid;grid-template-columns:minmax(220px,.85fr) minmax(0,1.15fr);gap:20px;align-items:start; }
+.gem-stage-column { position:sticky;top:0;min-width:0;display:grid;gap:12px; }
+.gem-stage { min-height:330px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:18px;overflow:hidden;cursor:pointer;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:28px 28px; }
+.gem-stage::after { content:"";position:absolute;inset:0;background:linear-gradient(transparent,var(--surface-2));pointer-events:none; }
+.gem-stage-label { position:absolute;top:17px;left:18px;font-size:8px;letter-spacing:.15em;color:var(--muted); }
+.gem-stage-avatar { position:relative;z-index:1;width:180px;height:180px;animation:gem-click .32s ease-out; }
+.gem-stage-avatar>.agent-avatar { width:130px;height:130px;margin:25px; }
+@keyframes gem-click { 40%{transform:scale(1.08);} }
+.gem-stage-caption { display:grid;gap:6px;justify-items:center;position:relative;z-index:1;max-width:90%; }
+.gem-stage-caption strong { font-size:19px;letter-spacing:-.04em;overflow-wrap:anywhere;text-align:center; }
+.gem-stage-caption span { font-size:10px;color:var(--muted); }
+.gem-stage-hint { display:flex;gap:5px;align-items:center;position:absolute;bottom:17px;font-size:9px;color:var(--muted);z-index:1; }
+.gem-stage-actions { display:flex;gap:7px; }.gem-stage-actions button { flex:1; }
+.gem-controls { display:grid;gap:16px;min-width:0; }.gem-controls nav { display:flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:11px; }.gem-controls nav button { flex:1;border-color:transparent;font-size:10px;padding:8px 5px; }
+.gem-controls-heading { display:flex;justify-content:space-between;align-items:center;gap:10px; }.gem-controls-heading h3 { font-size:12px;font-weight:600; }.gem-controls-heading span { font-size:9px;color:var(--muted); }
+.gem-shape-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px; }
+.gem-shape-grid button { display:grid;justify-items:center;gap:3px;padding:8px 4px;background:transparent;border:1px solid var(--border);border-radius:11px;min-width:0;color:var(--muted); }
+.gem-shape-grid button[aria-pressed=true] { border-color:var(--ink);background:var(--surface-2);color:var(--ink); }
+.gem-shape-grid .prism-avatar-art { width:48px;height:48px; }.gem-shape-grid button>span:last-child { font-size:8px;text-align:center;line-height:1.4; }
+.gem-style-picker { display:flex;gap:8px; }.gem-style-picker button { flex:1; }
+.gem-palette-grid { display:grid;grid-template-columns:1fr 1fr;gap:7px; }.gem-palette-grid button { display:flex;gap:7px;align-items:center;text-align:left;border:1px solid var(--border);border-radius:10px;background:none;color:var(--muted);padding:10px 8px;min-width:0; }.gem-palette-grid button[aria-pressed=true] { border-color:var(--ink);color:var(--ink); }.gem-palette-grid i { width:16px;height:16px;border-radius:5px;flex-shrink:0;border:1px solid #8884; }.gem-palette-grid button span { flex:1;font-size:9px; }.gem-palette-grid button svg { flex-shrink:0; }
+.gem-color-fields { display:grid;grid-template-columns:1fr 1fr;gap:12px; }.gem-color-fields label { gap:8px; }.gem-color-fields input[type=color] { width:100%;height:36px;min-height:36px;padding:3px; }.gem-color-fields code { font-size:10px;color:var(--muted); }
+.gem-controls>label { display:grid;gap:9px; }.gem-controls label output { font-size:11px;color:var(--muted); }.gem-controls input[type=range] { min-height:22px;padding:0;accent-color:var(--ink);box-shadow:none;border:0; }
+.gem-controls .gem-toggle { display:flex;align-items:center;justify-content:space-between;gap:12px; }.gem-toggle input { width:16px;height:16px;min-height:0;accent-color:var(--ink); }
+.agent-appearance-studio :is(button,[role=button]):focus-visible { outline:2px solid var(--accent);outline-offset:3px; }
+@media(max-width:720px){.gem-studio-grid{grid-template-columns:1fr;}.gem-stage-column{position:static;}.gem-stage{min-height:280px;}.gem-stage-avatar{width:150px;height:150px;}.gem-shape-grid{grid-template-columns:repeat(4,minmax(0,1fr));}.gem-controls{gap:15px;}}
+@media(prefers-reduced-motion:reduce){.prism-avatar-art *,.gem-stage-avatar{animation:none!important;}}
+
+.agent-editor-section[hidden] { display:none!important; }
+.agent-editor-section:not([hidden]) { border-top:0;padding-top:0; }
+.studio[data-theme] .agent-avatar.avatar-prism svg { width:100%;height:100%; }
+
+.gem-toggle input[role=switch] { appearance:none;position:relative;width:32px;height:19px;min-width:32px;border:1px solid var(--border);border-radius:20px;background:var(--surface-2);padding:0;cursor:pointer; }
+.gem-toggle input[role=switch]::before { content:"";position:absolute;left:3px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--muted);transition:transform .16s; }
+.gem-toggle input[role=switch]:checked { background:var(--ink);border-color:var(--ink); }
+.gem-toggle input[role=switch]:checked::before { background:var(--surface);transform:translateX(13px); }
+@media(prefers-reduced-motion:reduce){.gem-toggle input[role=switch]::before{transition:none;}}
+
+
+/* A single, compact identity header with the pixel art behind the content. */
+.agent-editor-dialog .agent-settings-header { min-height:0;padding:0;border:0;isolation:isolate; }
+.agent-settings-header .profile-pixel-banner { height:100%;max-height:150px;opacity:.6;z-index:-1;mask-image:linear-gradient(#000,transparent); }
+.agent-settings-header .editor-identity { align-items:center;gap:18px;padding:28px 64px 24px 28px;min-height:150px;box-sizing:border-box; }
+.agent-settings-header .editor-avatar { flex:0 0 68px;width:68px;height:68px;display:grid;place-items:center; }
+.agent-settings-header .editor-avatar .agent-avatar { width:68px;height:68px;border-radius:17px; }
+.agent-settings-header .agent-settings-identity { display:grid;gap:5px;min-width:0; }
+.agent-settings-header .agent-settings-identity>span { margin:0 0 3px;font-size:8px;letter-spacing:.14em;color:var(--muted); }
+.agent-settings-header .agent-settings-identity h1 { margin:0;font-size:26px;line-height:1.25; }
+.agent-settings-handle { font-size:11px;color:var(--muted);overflow-wrap:anywhere; }
+.agent-settings-header .agent-settings-identity p { margin:3px 0 0;font-size:11px;line-height:1.5;color:var(--muted); }
+.agent-editor-dialog .agent-editor-nav { padding:0 24px 12px; }
+@media(max-width:680px){.agent-settings-header .editor-identity{padding:25px 48px 20px 18px;gap:14px;min-height:130px;}.agent-settings-header .editor-avatar,.agent-settings-header .editor-avatar .agent-avatar{width:56px;height:56px;flex-basis:56px;}.agent-settings-header .agent-settings-identity h1{font-size:22px;}.agent-editor-dialog .agent-editor-nav{padding-inline:12px;}}
+
+/* History text truncation must not clip the nested moving SVG artwork. */
+.studio[data-theme] .sidebar .history-item .prism-avatar-art { overflow:visible; }
+.studio[data-theme] .sidebar .agent-chat-link:has(.avatar-prism) { overflow:visible; }
+
+/* Avatar colors match the chat; sidebar utility icons may remain subdued. */
+.sidebar .history-item .agent-avatar.avatar-prism svg{opacity:1}
