@@ -111,7 +111,7 @@ npm run desktop:build # Build the Windows x64 installer under release/
 Run representative harness checks with Node’s test runner.
 
 ```powershell
-node --test tests/deepseek-harness-upgrades.test.mjs tests/persisted-run-memory.test.mjs
+node --test tests/gembot-harness.test.mjs tests/persisted-run-memory.test.mjs
 ```
 
 ## License
