@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/runtime-Electron%20%2B%20Next.js-30343b" alt="Electron and Next.js">
 </p>
 
-[Demo](#gembot-in-action) · [Chat cards](#chat-cards-and-rich-output) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
+[Demo](#gembot-in-action) · [Agents & mascots](#agents-and-mascots) · [Chat cards](#chat-cards-and-rich-output) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
 
 ## GemBot in action
 
@@ -28,10 +28,28 @@ A live smoke test through `workbuddy/hy4flash` used three sample values. The mod
 
 [Watch the recorded walkthrough (WebM)](https://github.com/siriwiz/GemBot/raw/refs/heads/main/docs/media/gembot-demo.webm)
 
-<details>
-<summary>See the Agents workspace</summary>
+## Agents and mascots
 
-![GemBot Agent directory showing seven role profiles and their gem avatars](docs/media/agents.png)
+Create an agent from **Agents → New agent**. Give it a name and handle, set its instructions and personality, then choose its model, workspace permissions, tools, and preferred skills. Each agent keeps its own appearance.
+
+![Creating a custom Insights Analyst agent in GemBot](docs/media/new-agent.png)
+
+**Gem (@gem)** is the default assistant. Its purple **GemBot Facet** mascot uses the Amethyst Violet palette, levitation, pointer tracking, and facet shimmer. The Appearance editor offers **19 shapes** and **9 palette presets**, custom gem and eye colors, faceted or flat shading, and controls for expression, motion, speed, parallax, shimmer, and pixel sparks.
+
+![Gem's Appearance editor with the default purple GemBot Facet and all 19 mascot shapes](docs/media/gem-mascot-shapes.png)
+
+[Watch the agent creation and mascot walkthrough (WebM)](https://github.com/siriwiz/GemBot/raw/refs/heads/main/docs/media/gembot-agent-appearance.webm)
+
+<details>
+<summary><strong>Agent instructions, palette, motion and the team</strong></summary>
+
+![System instructions and personality fields in the New Agent editor](docs/media/new-agent-instructions.png)
+
+![Gem's palette presets and custom color controls](docs/media/gem-mascot-palette.png)
+
+![Gem's expression, motion, parallax, pointer tracking, shimmer and pixel sparks controls](docs/media/gem-mascot-motion.png)
+
+![The GemBot Agent directory with seven role profiles and their gem avatars](docs/media/agents.png)
 
 </details>
 
