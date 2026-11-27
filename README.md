@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/runtime-Electron%20%2B%20Next.js-30343b" alt="Electron and Next.js">
 </p>
 
-[Demo](#gembot-in-action) · [Agents & mascots](#agents-and-mascots) · [Chat cards](#chat-cards-and-rich-output) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
+[Download for Windows](https://github.com/siriwiz/GemBot/releases/latest) · [Demo](#gembot-in-action) · [Agents & mascots](#agents-and-mascots) · [Chat cards](#chat-cards-and-rich-output) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
 
 ## GemBot in action
 
@@ -123,7 +123,7 @@ The gallery uses the actual GemBot interface. The HY4 Flash screenshot above is 
 
 ## Quick start
 
-Use Windows x64, Git and Node.js 22 or later.
+To install the desktop app, download and run the Windows x64 setup from [GitHub Releases](https://github.com/siriwiz/GemBot/releases/latest). To develop from source, use Windows x64, Git and Node.js 22 or later.
 
 ```powershell
 git clone https://github.com/siriwiz/GemBot.git
