@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/gembot-mascot.svg" width="108" height="108" alt="GemBot purple gem mascot">
+  <img src="public/gembot-icon.png" width="108" height="108" alt="GemBot app icon">
 </p>
 
 <h1 align="center">GemBot</h1>
