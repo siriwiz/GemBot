@@ -91,6 +91,8 @@ test("Concurrent localProjectAction reads, glob_files, read_files, and PTC run_t
 
     assert.equal(globRes.count, 3);
     assert.ok(!globRes.items.some(p => p.includes(".env")), "Protected .env is never exposed");
+    assert.equal(globRes.files.length, 3);
+    assert.ok(globRes.files.every(f => typeof f.path === "string" && Number.isInteger(f.size) && f.size > 0), "glob_files returns byte sizes in files[]");
     assert.equal(batchRes.files.length, 2);
     assert.match(batchRes.files[0].lines[0].text, /alpha = 42/);
     assert.equal(searchRes.matches.length, 1);
@@ -178,7 +180,7 @@ test("Chart tooltips keep exact original style while avoiding CSS fixed-containi
   ]);
 
   assert.doesNotMatch(globalsCss, /\.transcript\s*>\s*\.message[^{]*\{[^}]*content-visibility:\s*auto/);
-  assert.match(globalsCss, /\.markdown\s+table:not\(\.MuiChartsTooltip-table(?:,\s*[^)]+)?\)/);
+  assert.match(globalsCss, /\.markdown\s+table:not\(\.MuiChartsTooltip-table(?:,\s*\.chat-table-scroll > table)?\)/);
   assert.match(pixelChartCss, /\.pixel-chart-native\s*\{[^}]*z-index:\s*1;/);
   assert.match(workroomCss, /\.workspace-body\{position:relative;container-type:inline-size;container-name:workroom-area\}/);
   assert.doesNotMatch(reportArtifactSrc, /tooltipPortalContainer/);
