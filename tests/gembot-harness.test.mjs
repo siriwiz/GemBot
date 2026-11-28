@@ -83,7 +83,10 @@ test("Concurrent localProjectAction reads, glob_files, read_files, and PTC run_t
             const found = await tools.glob("src/*.js");
             const contents = await tools.readFiles(found.items);
             const exports = contents.flatMap(f => f.lines.filter(l => l.text.startsWith("export ")).map(l => ({ file: f.path, line: l.line, code: l.text })));
-            return { jsCount: found.count, exports };
+            const outline = await tools.codeOutline("src/alpha.js");
+            const diag = await tools.checkDiagnostics(["src/alpha.js"]);
+            const sql = await tools.queryData("SELECT fast FROM 'src/gamma.json'");
+            return { jsCount: found.count, exports, symbols: outline.symbols.map(s => s.name), diagCount: diag.diagnostics.length, fastFlag: sql.rows[0]?.fast };
           `,
         },
       }, signal),
@@ -100,7 +103,10 @@ test("Concurrent localProjectAction reads, glob_files, read_files, and PTC run_t
     assert.match(rAlpha.lines[0].text, /"fast":true/);
     assert.equal(ptcRes.result.jsCount, 2);
     assert.equal(ptcRes.result.exports.length, 3);
-    assert.ok(ptcRes.ptcStats.opsCount >= 2);
+    assert.deepEqual(ptcRes.result.symbols, ["alpha", "computeTotal"]);
+    assert.equal(ptcRes.result.diagCount, 0);
+    assert.equal(ptcRes.result.fastFlag, true);
+    assert.ok(ptcRes.ptcStats.opsCount >= 5);
   } finally {
     await localProjectAction({ operation: "close", grant }, signal);
   }

@@ -14,6 +14,13 @@
 
 [Download for Windows](https://github.com/siriwiz/GemBot/releases/latest) · [Demo](#gembot-in-action) · [Agents & mascots](#agents-and-mascots) · [Chat cards](#chat-cards-and-rich-output) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
 
+## What’s new in v3.9.48
+
+- **Ephemeral subagents** give independent project investigations fresh context windows and send compact findings back to the main agent.
+- **Long-run recovery** folds older tool turns into a structured checkpoint, preserves worker status and evidence, and interrupts repeated tool failures.
+- **PTC** runs in a restricted child Node process with deadline enforcement and adds code outline, diagnostics, and project SQL to its SDK.
+- **Provider compatibility** retries requests when a gateway rejects required tool choice or streaming usage options.
+
 ## What’s new in v3.9.47
 
 - **Built-in plugins** bring Local Work, PTC, Code Intelligence, Visual QA, Local Data & SQL, and MCP Bridge into one settings section.
