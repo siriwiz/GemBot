@@ -12,6 +12,23 @@
   .studio, .studio :where(*) { scrollbar-color: auto; }
 }
 
+@supports selector(::-webkit-scrollbar-button) {
+  .studio, .studio :where(*) { scrollbar-color: auto; scrollbar-width: auto; }
+  .studio::-webkit-scrollbar, .studio :where(*)::-webkit-scrollbar { width: 7px; height: 7px; }
+  .studio::-webkit-scrollbar-thumb, .studio :where(*)::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+  }
+  .studio::-webkit-scrollbar-track, .studio :where(*)::-webkit-scrollbar-track,
+  .studio::-webkit-scrollbar-corner, .studio :where(*)::-webkit-scrollbar-corner { background: transparent; }
+  .studio::-webkit-scrollbar-button, .studio :where(*)::-webkit-scrollbar-button {
+    display: none; width: 0; height: 0;
+  }
+  @media (forced-colors: active) {
+    .studio::-webkit-scrollbar-thumb, .studio :where(*)::-webkit-scrollbar-thumb { background: ButtonText; }
+  }
+}
+
 .studio select,
 .studio .menu-trigger:not(.icon-btn) {
   border: 1px solid var(--control-border);
@@ -156,7 +173,6 @@
   height: 25px;
   border: 1px solid var(--control-border);
   color: var(--muted);
-  box-shadow: var(--shadow);
 }
 @media (hover: hover) {
   .message:not(:hover):not(:focus-within) .message-trigger:not([aria-expanded="true"]) { opacity: 0; }

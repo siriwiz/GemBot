@@ -15,7 +15,7 @@ import { conversationSection } from "../lib/conversations.mjs";
 import { matchLocalTask } from "../lib/local-task-context.mjs";
 import { containsMemorySecret, learningMessages, parseLearning, learnFromReply, shouldLearn } from "../lib/memory-learning.mjs";
 
-export function createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, chatModelDraft, abortRef, api, requestApproval, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId, setDialog, flash }) {
+export function createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, chatModelDraft, abortRef, api, requestApproval, requestUserAnswer, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId, setDialog, flash }) {
   function updateRoom(id, update) {
     setWorkspace(previous => ({ ...previous, chats: previous.chats.map(item => item.id === id ? conversationWorkspace({ ...item, ...update }) : item) }));
   }
@@ -308,7 +308,7 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
           chatArtifacts: reviewsChat(selected) ? chatDocuments(currentHistory, [...workspace.documents, ...producedDocuments], room.id) : [],
           thinking: conversationEffort(workspace, room, selected, config), builtins: workspace.builtins,
           connectors: workspace.connectors, connectorKeys, memories: workspace.memories, skills: workspace.skills,
-          api, signal: controller.signal, approval: requestApproval, recordUsage,
+          api, signal: controller.signal, approval: requestApproval, askUser: requestUserAnswer, recordUsage,
           phase: phase => setRunning(current => current && current.phase !== phase ? { ...current, phase } : current),
           publish: answer => updateRoom(id, { messages: [...currentHistory, answer] }),
           publishArtifact: ({ path, content }) => {

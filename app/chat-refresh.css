@@ -40,8 +40,8 @@ button.chat-heading-identity { cursor:pointer; }
 .conversation-shell .room-intro p { max-width:440px; font-size:13px; line-height:1.7; color:var(--muted); }
 .conversation-shell .chat-page:not(.new-chat-page) .composer-wrap { width:min(100% - 64px,860px); padding:12px 0 14px; }
 .conversation-shell .channel-page:not(.new-chat-page) .composer-wrap { width:min(100% - 64px,1000px); }
-.studio[data-theme] .conversation-shell .composer { border:1px solid var(--border); border-radius:18px; background:var(--peak); padding:13px 14px 11px; box-shadow:0 3px 14px #00000005; transition:none; }
-.studio[data-theme] .conversation-shell .composer:is(:hover,:focus,:focus-within) { border-color:var(--border); outline:none; box-shadow:0 3px 14px #00000005; }
+.studio[data-theme] .conversation-shell .composer { border:1px solid var(--border); border-radius:18px; background:var(--peak); padding:13px 14px 11px;  transition:none; }
+.studio[data-theme] .conversation-shell .composer:is(:hover,:focus,:focus-within) { border-color:var(--border); outline:none;  }
 .studio[data-theme] .conversation-shell .composer textarea { padding:7px 3px 14px; min-height:54px; max-height:min(240px,32dvh); font-size:14px; line-height:1.65; resize:none; border:0; outline:none; box-shadow:none; }
 .conversation-shell .composer-actions { gap:12px; padding-top:4px; }
 .studio[data-theme] .conversation-shell .composer :is(.composer-option,.model-option) { border:0; box-shadow:none; border-radius:7px; background:transparent; color:var(--muted); min-height:30px; padding:5px 7px; font-size:11px; }

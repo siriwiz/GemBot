@@ -121,7 +121,7 @@
 .memory-flow { height: clamp(370px, 63dvh, 740px); background: var(--bg); }
 .memory-flow .react-flow { --xy-minimap-background-color-default: var(--surface); --xy-minimap-mask-background-color-default: color-mix(in srgb, var(--ink) 14%, transparent); --xy-controls-button-background-color-default: var(--surface); --xy-controls-button-background-color-hover-default: var(--surface-2); --xy-controls-button-color-default: var(--ink); --xy-controls-button-border-color-default: var(--border); }
 .memory-flow .react-flow__minimap { border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
-.memory-node { min-width: 174px; max-width: 210px; height: 39px; padding: 6px 9px; display: flex; align-items: center; gap: 6px; border: 1px solid color-mix(in srgb, var(--node-color) 42%, var(--border)); border-radius: 8px; background: var(--surface); box-shadow: 0 3px 10px #15112718; color: var(--ink); }
+.memory-node { min-width: 174px; max-width: 210px; height: 39px; padding: 6px 9px; display: flex; align-items: center; gap: 6px; border: 1px solid color-mix(in srgb, var(--node-color) 42%, var(--border)); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .memory-node.scope { background: color-mix(in srgb, var(--node-color) 16%, var(--surface)); }
 .memory-node.is-selected { outline: 2px solid var(--node-color); outline-offset: 2px; }
 .memory-node > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-size: 12px; font-weight: 640; }

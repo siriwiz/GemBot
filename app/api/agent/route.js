@@ -337,6 +337,9 @@ export async function POST(request) {
     if (body.action === "models" && body.config?.provider === "claude-code") return Response.json({ models: [] }, { headers: { "Cache-Control": "no-store" } });
     if (body.action === "models" && body.config?.provider === "zcode") return Response.json(await zcodeModels(signal), {headers:{"Cache-Control":"no-store"}});
     if (body.action === "models") return Response.json(nativeProvider(body.config?.provider) ? {models:await nativeModels(body.config.provider,signal)} : await listModelCatalog(isRouterReference(body.config?.key) ? await resolveModelCredential(body.config, localCredentialAccess(request, access), signal) : body.config, access.local, signal));
+    if (body.connector?.transport === "stdio" && !localCredentialAccess(request, access)) {
+      return Response.json({ error: "Open local MCP connections from GemBot on this computer." }, {status:403});
+    }
     if (body.action === "discover") {
       if (body.connector?.type !== "mcp") throw new Error("Select an MCP connector.");
       return Response.json(await mcpRequest(body.connector, "tools/list", undefined, access.local, signal));

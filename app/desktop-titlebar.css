@@ -1,5 +1,21 @@
-.studio.studio-desktop { --desktop-titlebar-height:32px;padding-top:32px;box-sizing:border-box; }
-.desktop-titlebar { position:fixed;inset:0 0 auto;height:32px;z-index:100;background:var(--desktop-chrome,var(--bg));color:var(--muted);display:flex;align-items:center;padding:0 14px;font-size:11px;user-select:none;-webkit-app-region:drag;app-region:drag; }
+.studio.studio-desktop {
+  --desktop-titlebar-height: env(titlebar-area-height, 40px);
+  padding-top: var(--desktop-titlebar-height);
+  box-sizing: border-box;
+}
+.studio .desktop-titlebar {
+  position: fixed; inset: 0 0 auto; z-index: 100;
+  height: var(--desktop-titlebar-height); box-sizing: border-box;
+  padding-inline: 110px max(12px, calc(100% - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100% - 136px)) + 12px));
+  display: flex; align-items: center; gap: 8px;
+  background: var(--desktop-chrome, var(--bg)); color: var(--muted);
+  font-size: 11px; user-select: none;
+  -webkit-app-region: drag; app-region: drag;
+}
+@media (max-width: 520px) {
+  .studio .desktop-titlebar { gap: 0; }
+  .desktop-titlebar .workroom-context-button > span:not(.provider-usage-emblem) { display: none; }
+}
 .desktop-titlebar span { letter-spacing:.02em; }
 
 /* Editors cover the conversation header while preserving native window controls. */

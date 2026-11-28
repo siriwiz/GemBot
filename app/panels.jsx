@@ -106,7 +106,7 @@ export function AgentDialog({ agent, close, save, remove, connectors, skills, mo
       <label>Workspace access<select aria-label="Workspace access" value={projectAccess(draft)} onChange={event => setDraft({ ...draft, localAccess: event.target.value })}><option value="off">Off</option><option value="read">Read files and Git diff</option><option value="write">Read and edit</option><option value="terminal">Read, edit, browser and approved commands</option></select></label>
         </section>
         <section className="agent-editor-section" data-agent-section="tools" hidden={editorSection!=="tools"}><h2>Tools & skills</h2>
-      <fieldset><legend>Built-in tool packs</legend>{toolPacks.map(pack => <label className="check-row" title={pack.detail} key={pack.id}><input type="checkbox" checked={packsFor(draft).includes(pack.id)} onChange={event => setDraft({ ...draft, toolPacks: event.target.checked ? [...packsFor(draft), pack.id] : packsFor(draft).filter(id => id !== pack.id) })} />{pack.label}</label>)}</fieldset>
+      <fieldset><legend>Built-in plugins</legend>{toolPacks.map(pack => <label className="check-row" title={pack.detail} key={pack.id}><input type="checkbox" checked={packsFor(draft).includes(pack.id)} onChange={event => setDraft({ ...draft, toolPacks: event.target.checked ? [...packsFor(draft), pack.id] : packsFor(draft).filter(id => id !== pack.id) })} />{pack.label}</label>)}</fieldset>
       {toolAccess === "assigned" && connectors.length > 0 && <fieldset><legend>Assigned connectors</legend>{connectors.map(item => <label className="check-row" key={item.id}><input type="checkbox" checked={(draft.connectorIds || []).includes(item.id)} onChange={event => setDraft({ ...draft, connectorIds: event.target.checked ? [...(draft.connectorIds || []), item.id] : (draft.connectorIds || []).filter(id => id !== item.id) })} />{item.name}</label>)}</fieldset>}
       {skills.length > 0 && <fieldset><legend>Preferred skills</legend>{skills.map(item => <label className="check-row" key={item.id}><input type="checkbox" checked={(draft.skillIds || []).includes(item.id)} onChange={event => setDraft({ ...draft, skillIds: event.target.checked ? [...(draft.skillIds || []), item.id] : (draft.skillIds || []).filter(id => id !== item.id) })} />{item.title}</label>)}</fieldset>}
         </section>
@@ -121,18 +121,24 @@ export function ToolsPanel({ connectors, builtins, toggleBuiltins, edit, toggleC
   return <div className="management">
     <PageHeading eyebrow="Workspace" title="Tools & integrations" detail="Connect tools your agent can use during a conversation." action={<Button variant="primary" onClick={() => edit(null)}><Plus size={17} /> Add connector</Button>} />
     {appConnections}
-    <div className="section-title"><h2>Built-in tools</h2><button className={"switch " + (builtins ? "on" : "")} role="switch" aria-checked={builtins} aria-label="Enable built-in tools" onClick={toggleBuiltins}><span /></button></div>
-    <div className="collection-grid">
-      <article className="panel tool-card"><Tile icon="braces" color="mint" /><div><h3>Calculator</h3><p>Compute arithmetic with two numbers.</p></div></article>
-      <article className="panel tool-card"><Tile icon="wave" color="blue" /><div><h3>Current time</h3><p>Check the date and time in any timezone.</p></div></article>
-      {toolPacks.map(pack => <article className="panel tool-card" key={pack.id}><Tile icon="layers" color="purple" /><div><h3>{pack.label}</h3><p>{pack.detail}</p></div></article>)}
-    </div>
-    <div className="section-title connector-title"><h2>Local Work</h2></div>
-    <div className="collection-grid">
-      <article className="panel tool-card"><Tile icon="file" color="blue" /><div><h3>Project files & Git</h3><p>Link a folder in Room settings. Search, read, review diffs and publish files to Canvas.</p></div></article>
-      <article className="panel tool-card"><Tile icon="search" color="purple" /><div><h3>Browser Work</h3><p>Inspect local previews, test selectors, collect errors and capture screenshots with Edge.</p></div></article>
-      <article className="panel tool-card"><Tile icon="code" color="mint" /><div><h3>PowerShell</h3><p>Enable PowerShell in the agent profile to run approved commands, npm checks or background jobs.</p></div></article>
-    </div>
+    <section aria-labelledby="built-in-plugins-title">
+      <div className="section-title">
+        <h2 id="built-in-plugins-title">Built-in plugins</h2>
+        <label className="plugin-switch"><span>General-purpose tools</span><button className={"switch " + (builtins ? "on" : "")} role="switch" aria-checked={builtins} aria-label="Enable general-purpose tools" onClick={toggleBuiltins}><span /></button></label>
+      </div>
+      <div className="collection-grid">
+        <article className="panel tool-card"><Tile icon="braces" color="mint" /><div><h3>Calculator</h3><p>Compute arithmetic with two numbers.</p></div></article>
+        <article className="panel tool-card"><Tile icon="wave" color="blue" /><div><h3>Current time</h3><p>Check the date and time in any timezone.</p></div></article>
+        {toolPacks.map(pack => <article className="panel tool-card" key={pack.id}><Tile icon="layers" color="purple" /><div><h3>{pack.label}</h3><p>{pack.detail}</p></div></article>)}
+        <article className="panel tool-card"><Tile icon="file" color="blue" /><div><h3>Local Work</h3><p>Link a project folder to read, edit or delete files, review diffs and publish files to Canvas.</p></div></article>
+        <article className="panel tool-card"><Tile icon="search" color="purple" /><div><h3>Visual QA</h3><p>Hover, inspect computed styles and compare a local preview before and after interactions.</p></div></article>
+        <article className="panel tool-card"><Tile icon="code" color="mint" /><div><h3>PowerShell</h3><p>Run approved commands, npm checks and background jobs with terminal access.</p></div></article>
+        <article className="panel tool-card"><Tile icon="braces" color="blue" /><div><h3>Code Intelligence</h3><p>Outline source files and check diagnostics for recent edits.</p></div></article>
+        <article className="panel tool-card"><Tile icon="file" color="mint" /><div><h3>Local Data & SQL</h3><p>Query project CSV, JSON, SQLite and Parquet files with SQL.</p></div></article>
+        <article className="panel tool-card"><Tile icon="plug" color="purple" /><div><h3>MCP Bridge</h3><p>Discover tools from connected HTTP and local stdio servers.</p></div></article>
+        <article className="panel tool-card"><Tile icon="code" color="blue" /><div><h3>PTC / Code Mode</h3><p>Search, read and filter project files in one tool call.</p></div></article>
+      </div>
+    </section>
     <div className="section-title connector-title"><h2>Connectors</h2><span>{connectors.length} configured</span></div>
     {connectors.length === 0 ? <div className="panel connector-empty"><Tile icon="plug" color="purple" /><div><h3>No connectors yet</h3><p>Add an MCP server or a JSON webhook.</p></div><Button onClick={() => edit(null)}><Plus size={16} /> Add connector</Button></div> : <div className="collection-grid">
       {connectors.map(connector => <article key={connector.id} className="panel collection-card">
@@ -166,12 +172,13 @@ export function ConnectorDialog({ connector, initialKey, close, save, remove, ap
     <form className="dialog-form" onSubmit={event => { event.preventDefault(); save(draft, key); }}>
       <label>Name<input required maxLength={48} value={draft.name} onChange={event => patch({ name: event.target.value })} placeholder="e.g. My workspace tools" /></label>
       <div className="form-columns">
-        <label>Connector type<select value={draft.type} onChange={event => patch({ type: event.target.value, tools: [] })}><option value="mcp">MCP over Streamable HTTP</option><option value="webhook">JSON webhook</option></select></label>
-        {draft.type === "mcp" && <label>Protocol version<select value={draft.protocol || "2025-11-25"} onChange={event => patch({ protocol: event.target.value, tools: [] })}><option value="2025-11-25">2025-11-25</option><option value="2026-07-28">2026-07-28</option></select></label>}
+        <label>Connector type<select value={draft.type} onChange={event => patch({ type: event.target.value, transport: "http", tools: [] })}><option value="mcp">MCP server</option><option value="webhook">JSON webhook</option></select></label>
+        {draft.type === "mcp" && draft.transport !== "stdio" && <label>Protocol version<select value={draft.protocol || "2025-11-25"} onChange={event => patch({ protocol: event.target.value, tools: [] })}><option value="2025-11-25">2025-11-25</option><option value="2026-07-28">2026-07-28</option></select></label>}
       </div>
-      <label>Endpoint URL<input required type="url" value={draft.url} onChange={event => patch({ url: event.target.value, tools: [] })} placeholder={draft.type === "mcp" ? "https://your-server.example/mcp" : "https://your-service.example/webhook"} /></label>
-      <label>Bearer token <span className="optional">Optional</span><input type="password" autoComplete="off" value={key} onChange={event => setKey(event.target.value)} placeholder="Enter a token for this session" /></label>
-      {draft.type === "mcp" ? <><Button onClick={discover} disabled={busy || !draft.url}><RefreshCw size={16} className={busy ? "spin" : ""} />{busy ? "Discovering…" : "Discover tools"}</Button>
+      {draft.type === "mcp" && <label>Transport<select value={draft.transport || "http"} onChange={event => patch({ transport:event.target.value, tools:[] })}><option value="http">Streamable HTTP</option><option value="stdio">Local process (stdio)</option></select></label>}
+      {draft.type === "mcp" && draft.transport === "stdio" ? <label>Local server name<input required value={draft.serverId || ""} onChange={event => patch({serverId:event.target.value, tools:[]})} /><span className="field-note">Use a server name from %APPDATA%/GemBot Desktop/mcp-servers.json.</span></label> : <><label>Endpoint URL<input required type="url" value={draft.url} onChange={event => patch({ url: event.target.value, tools: [] })} placeholder={draft.type === "mcp" ? "https://your-server.example/mcp" : "https://your-service.example/webhook"} /></label>
+      <label>Bearer token <span className="optional">Optional</span><input type="password" autoComplete="off" value={key} onChange={event => setKey(event.target.value)} placeholder="Enter a token for this session" /></label></>}
+      {draft.type === "mcp" ? <><Button onClick={discover} disabled={busy || !(draft.transport === "stdio" ? draft.serverId : draft.url)}><RefreshCw size={16} className={busy ? "spin" : ""} />{busy ? "Discovering…" : "Discover tools"}</Button>
         {!!draft.tools?.length && <div className="tool-tags">{draft.tools.map(tool => <span className="tag" key={tool.name}>{tool.name}</span>)}</div>}</> : <p className="field-note">The agent proposes a JSON payload for your approval before it sends a POST.</p>}
       <Status message={status} />
       <div className="dialog-actions">{connector && <Button variant="danger" onClick={() => remove(connector.id)}>Remove</Button>}<div className="push" /><Button onClick={close}>Cancel</Button><Button type="submit" variant="primary" disabled={busy}>Save connector</Button></div>

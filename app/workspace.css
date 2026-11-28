@@ -62,7 +62,7 @@
 .canvas-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .5fr); gap: 8px; }
 .canvas-fields label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
 .canvas-assist { flex: 0 0 auto; min-width: 0; padding: 10px 12px 12px; border-top: 1px solid var(--border); background: var(--bg); }
-.canvas-ai { display: grid; gap: 8px; padding: 10px; min-width: 0; border: 1px solid var(--control-border); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); }
+.canvas-ai { display: grid; gap: 8px; padding: 10px; min-width: 0; border: 1px solid var(--control-border); border-radius: 13px; background: var(--surface); }
 .canvas-ai-heading { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 12px; font-weight: 680; line-height: 1.35; }
 .canvas-ai-icon { flex: 0 0 27px; width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; color: var(--accent); background: var(--accent-soft); }
 .canvas-ai textarea { display: block; width: 100%; min-height: 52px; max-height: min(128px, 25dvh); resize: vertical; padding: 8px 10px; background: var(--control-fill); color: var(--ink); border: 1px solid var(--control-border); border-radius: 8px; font-size: 13px; line-height: 1.4; }

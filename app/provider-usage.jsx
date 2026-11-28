@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpRight, Gauge, RefreshCw } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { ModelLogo } from "./model-logo";
 import { RunPixelBar } from "./run-pixel-bar";
 
@@ -51,16 +51,76 @@ function latestQuota(usage, quotaKey, matches) {
   return latest?.[quotaKey];
 }
 
-export function ProviderUsageButton({ api, usage, provider, connectionId, model, quotaConnections, openModels, web = false }) {
+const accountProviders = ["chatgpt", "antigravity", "claude-code"];
+
+function remainingPercent(fraction) { return Number.isFinite(fraction) ? fraction * 100 : NaN; }
+
+function tightestQuota(windows) {
+  const now = Date.now();
+  return windows.reduce((current, next) => (
+    !Number.isFinite(next.remaining) || next.remaining < 0 || next.remaining > 100 ||
+    (next.resetsAt > 0 && next.resetsAt <= now) || (current && current.remaining <= next.remaining) ? current : next
+  ), null);
+}
+
+function UsageLogo({ provider, quota, web }) {
+  return <span className="provider-usage-emblem" data-quota={quota ? "reported" : "unknown"} aria-hidden="true">
+    <ModelLogo provider={provider} size={web ? 13 : 16} />
+    <svg className="provider-usage-ring" viewBox="0 0 28 28" fill="none">
+      <circle className="provider-usage-track" cx="14" cy="14" r="12.25" />
+      {quota?.remaining > 0 && <circle className="provider-usage-arc" cx="14" cy="14" r="12.25" pathLength="100"
+        strokeDasharray={quota.remaining + " 100"} transform="rotate(-90 14 14)" />}
+    </svg>
+  </span>;
+}
+
+export function useProviderUsageAccounts(api, loaded, inModelSettings) {
+  const [accounts, setAccounts] = useState({});
+  const refreshAccount = useRef(null);
+  useEffect(() => {
+    if (!loaded || inModelSettings) return;
+    const controller = new AbortController();
+    const inflight = new Set();
+    let lastCheck = 0;
+    function update(provider, value) {
+      if (!controller.signal.aborted) setAccounts(previous => ({ ...previous, [provider]: { ...previous[provider], ...value } }));
+    }
+    async function refresh(provider) {
+      if (inflight.has(provider)) return;
+      inflight.add(provider);
+      update(provider, { loading: true });
+      try {
+        const result = await api({ action: "native_auth", provider, operation: "check" }, controller.signal);
+        const fetchGemini = provider === "antigravity" && result.state === "connected";
+        if (fetchGemini) update(provider, { ...result, loading: true });
+        const usage = fetchGemini ? await api({ action: "native_auth", provider, operation: "usage" }, controller.signal).catch(() => null) : null;
+        update(provider, { ...result, limits: result.limits, usage, loading: false });
+      } catch {
+        update(provider, { state: "unavailable", usage: null, limits: [], loading: false });
+      } finally { inflight.delete(provider); }
+    }
+    function check() {
+      if (Date.now() - lastCheck < 30_000) return;
+      lastCheck = Date.now();
+      for (const provider of accountProviders) void refresh(provider);
+    }
+    refreshAccount.current = refresh;
+    check();
+    window.addEventListener("focus", check);
+    return () => {
+      refreshAccount.current = null;
+      controller.abort();
+      window.removeEventListener("focus", check);
+    };
+  }, [api, loaded, inModelSettings]);
+  return { accounts, refreshUsage: provider => refreshAccount.current?.(provider) };
+}
+
+function ProviderUsagePopover({ title, logo, quota, loading, onRefresh, web, openModels, children }) {
   const id = useId();
   const anchor = useRef(null);
   const popup = useRef(null);
   const [open, setOpen] = useState(false);
-  const [refresh, setRefresh] = useState(0);
-  const [codex, setCodex] = useState(null);
-  const [gemini, setGemini] = useState(null);
-  const [claudeAccount, setClaudeAccount] = useState(null);
-
   useLayoutEffect(() => {
     if (!open) return;
     function place() {
@@ -76,98 +136,104 @@ export function ProviderUsageButton({ api, usage, provider, connectionId, model,
     return () => window.removeEventListener("resize", place);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    const check = (provider, operation, setResult) => {
-      api({ action: "native_auth", provider, operation }, controller.signal).then(result => {
-        if (!controller.signal.aborted) setResult(result);
-      }).catch(() => {
-        if (!controller.signal.aborted) setResult({ state: "unavailable" });
-      });
-    };
-    check("chatgpt", "check", setCodex);
-    check("antigravity", "usage", setGemini);
-    check("claude-code", "check", setClaudeAccount);
-    return () => controller.abort();
-  }, [api, open, refresh]);
-
-  const claudeConnections = quotaConnections.filter(item => item.provider === "anthropic");
-  const claudeApiConnected = claudeConnections.length > 0;
-  const geminiApiConnected = quotaConnections.some(item => item.provider === "gemini");
-  const claudeCodeConnected = claudeAccount?.state === "connected" && claudeAccount.billing === "subscription";
-  const codexConnected = codex?.state === "connected";
-  const geminiConnected = Boolean(gemini?.groups?.length);
-  const loading = !codex || !gemini || !claudeAccount;
-  const hasConnections = codexConnected || geminiConnected || geminiApiConnected || claudeApiConnected || claudeCodeConnected;
-  const claude = open && claudeApiConnected ? latestQuota(usage, "claudeQuota", item => {
-    if (item.provider !== "anthropic") return false;
-    const id = item.connectionId || "workspace-default";
-    return provider === "anthropic"
-      ? id === (connectionId || "workspace-default") && item.model === model && claudeConnections.some(config => config.id === id)
-      : claudeConnections.some(config => config.id === id && config.model === item.model);
-  }) : null;
-  const claudeCode = open && claudeCodeConnected ? latestQuota(usage, "claudeCodeQuota",
-    item => item.provider === "claude-code" && item.claudeCodeQuota?.plan === claudeAccount.plan) : null;
-
-  function resetAccounts() {
-    setCodex(null);
-    setGemini(null);
-    setClaudeAccount(null);
-  }
-
+  const label = title + " usage";
+  const summary = quota ? number.format(quota.remaining) + "% left · " + quota.name : loading ? "Checking quota" : "Quota unavailable";
   return <>
     <button ref={anchor} type="button" className={"workroom-context-button provider-usage-trigger" + (web ? " web-context-button" : "")}
-      aria-label="Provider usage" aria-haspopup="dialog" aria-expanded={open} aria-controls={id} title="View provider usage" popoverTarget={id}>
-      <Gauge size={15} aria-hidden="true" /><span>Usage</span>
+      aria-label={label} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} aria-description={summary} title={label + " · " + summary} popoverTarget={id}>
+      <UsageLogo provider={logo} quota={quota} web={web} />
     </button>
-    <div ref={popup} id={id} className="context-popover provider-usage-popup" popover="auto" role="dialog" aria-label="Provider usage"
-      tabIndex={-1} onToggle={event => {
-        const visible = event.newState === "open";
-        setOpen(visible);
-        if (!visible) resetAccounts();
-      }}>
+    <div ref={popup} id={id} className="context-popover provider-usage-popup" popover="auto" role="dialog" aria-label={label}
+      tabIndex={-1} onToggle={event => setOpen(event.newState === "open")}>
       {open && <>
         <header>
-          <div><strong>Usage</strong><small>Remaining quota</small></div>
-          <button className="icon-btn" type="button" title="Refresh usage" aria-label="Refresh provider usage"
-            disabled={loading} onClick={() => { resetAccounts(); setRefresh(value => value + 1); }}><RefreshCw size={14} /></button>
+          <div><strong>{title} usage</strong><small>Remaining quota</small></div>
+          {onRefresh && <button className="icon-btn" type="button" title="Refresh usage" aria-label={"Refresh " + label}
+            disabled={loading} onClick={onRefresh}><RefreshCw size={14} /></button>}
         </header>
-        <div className="provider-quota-list">
-          {codexConnected && <QuotaCard title="Codex" provider="chatgpt" current={provider === "chatgpt"}
-            note={codex.limits?.length ? null : "Account quota unavailable."}>
-            {!!codex.limits?.length && <ul>{codex.limits.map((limit, index) => <QuotaRow key={index} name={windowName(limit.windowDurationMins)}
-              fraction={(100 - limit.usedPercent) / 100} resetsAt={limit.resetsAt * 1000} color="mint" />)}</ul>}
-          </QuotaCard>}
-          {geminiConnected && <QuotaCard title="Gemini" provider="gemini" current={provider === "antigravity"} note="Google Antigravity account">
-            {gemini.groups.map((group, index) => <div className="provider-quota-group" key={group.name + index}>
-              <h4>{group.name}</h4>
-              <ul>{group.buckets.map((bucket, row) => <QuotaRow key={bucket.name + row} name={bucket.name} fraction={bucket.remainingFraction}
-                amount={bucket.remainingAmount} resetsAt={bucket.resetsAt} color="blue" />)}</ul>
-            </div>)}
-          </QuotaCard>}
-          {geminiApiConnected && <QuotaCard title="Gemini API" provider="gemini" current={provider === "gemini"}>
-            <a className="provider-quota-link" href="https://aistudio.google.com/usage" target="_blank" rel="noreferrer">AI Studio usage <ArrowUpRight size={12} /></a>
-          </QuotaCard>}
-          {claudeCodeConnected && <QuotaCard title="Claude Code" provider="claude-code" current={provider === "claude-code"}
-            note={claudeAccount.plan ? "Plan · " + claudeAccount.plan : "Claude subscription"}>
-            {claudeCode ? <ul>{claudeCode.limits.map(limit => <QuotaRow key={limit.kind} name={limit.label}
-              fraction={limit.remainingFraction} resetsAt={limit.resetsAt} color="orange" />)}</ul>
-              : <p>Quota appears when Claude Code reports it.</p>}
-            <a className="provider-quota-link" href="https://claude.ai/settings/usage" target="_blank" rel="noreferrer">Claude plan usage <ArrowUpRight size={12} /></a>
-          </QuotaCard>}
-          {claudeApiConnected && <QuotaCard title="Claude API" provider="anthropic" current={provider === "anthropic"}
-            note={claude ? "Last API response · " + resetFormat.format(claude.observedAt) : "Rate limits appear after a Claude API request."}>
-            {claude && <ul>{claude.limits.map(limit => <QuotaRow key={limit.kind} name={claudeLabels[limit.kind] || limit.kind}
-              fraction={limit.remainingFraction} resetsAt={limit.resetsAt} color="orange" verb="Refill" />)}</ul>}
-            <a className="provider-quota-link" href="https://platform.claude.com/usage/limits" target="_blank" rel="noreferrer">Claude Console limits <ArrowUpRight size={12} /></a>
-          </QuotaCard>}
-          {!hasConnections && <p className="context-popup-empty" role="status">{loading ? "Checking connected accounts…" : "No connected providers to show."}</p>}
-        </div>
+        <div className="provider-quota-list">{children}</div>
         <button className="provider-quota-settings" type="button" onClick={() => { popup.current.hidePopover(); openModels(); }}>
           Manage models <ArrowUpRight size={13} />
         </button>
       </>}
     </div>
   </>;
+}
+
+export function ProviderUsageButtons({ usage, provider, connectionId, model, quotaConnections, accounts, refreshUsage, openModels, web = false }) {
+  const codex = accounts.chatgpt;
+  const gemini = accounts.antigravity;
+  const geminiConnected = gemini?.state === "connected";
+  const geminiApiConnected = quotaConnections.some(item => item.provider === "gemini");
+  const geminiGroups = gemini?.usage?.groups || [];
+  const claudeAccount = accounts["claude-code"];
+  const claudeCodeConnected = claudeAccount?.state === "connected" && claudeAccount.billing === "subscription";
+  const claudeConnections = useMemo(() => quotaConnections.filter(item => item.provider === "anthropic"), [quotaConnections]);
+  const claudePlan = claudeAccount?.plan;
+  const codeQuota = useMemo(() => claudeCodeConnected ? latestQuota(usage, "claudeCodeQuota",
+    item => item.provider === "claude-code" && item.claudeCodeQuota?.plan === claudePlan) : null,
+  [usage, claudeCodeConnected, claudePlan]);
+  const apiQuota = useMemo(() => claudeConnections.length ? latestQuota(usage, "claudeQuota", item => {
+    if (item.provider !== "anthropic") return false;
+    const id = item.connectionId || "workspace-default";
+    return claudeConnections.some(config => config.id === id && (provider === "anthropic"
+      ? id === (connectionId || "workspace-default") && item.model === model
+      : !config.model || config.model === item.model));
+  }) : null, [usage, claudeConnections, provider, connectionId, model]);
+
+  const props = { openModels, web };
+  if (codex?.state !== "connected" && !geminiConnected && !geminiApiConnected && !claudeCodeConnected && !claudeConnections.length) return null;
+  const codexGauge = tightestQuota((codex?.limits || []).map(limit => ({
+    name: windowName(limit.windowDurationMins), remaining: Number.isFinite(limit.usedPercent) ? 100 - limit.usedPercent : NaN, resetsAt: limit.resetsAt * 1000,
+  })));
+  const geminiGauge = geminiConnected ? tightestQuota(geminiGroups.flatMap(group => group.buckets.map(bucket => ({
+    name: "Antigravity · " + group.name + " · " + bucket.name, remaining: remainingPercent(bucket.remainingFraction), resetsAt: bucket.resetsAt,
+  })))) : null;
+  const codeWindows = (codeQuota?.limits || []).map(limit => ({
+    name: "Claude Code · " + limit.label, remaining: remainingPercent(limit.remainingFraction), resetsAt: limit.resetsAt,
+  }));
+  const apiWindows = (apiQuota?.limits || []).map(limit => ({
+    name: "Claude API · " + (claudeLabels[limit.kind] || limit.kind), remaining: remainingPercent(limit.remainingFraction), resetsAt: limit.resetsAt,
+  }));
+  const claudeGauge = tightestQuota(provider === "anthropic" ? apiWindows : provider === "claude-code" ? codeWindows : [...codeWindows, ...apiWindows]);
+
+  return <div className={"provider-usage-buttons" + (web ? " provider-usage-web" : "")} role="group" aria-label="Provider usage">
+    {codex?.state === "connected" && <ProviderUsagePopover {...props} title="Codex" logo="chatgpt"
+      quota={codexGauge} loading={codex.loading} onRefresh={() => refreshUsage("chatgpt")}>
+      <QuotaCard title="Codex account" provider="chatgpt" current={provider === "chatgpt"}
+        note={codex.limits?.length ? null : codex.loading ? "Checking quota…" : "Account quota unavailable."}>
+        {!!codex.limits?.length && <ul>{codex.limits.map((limit, index) => <QuotaRow key={index} name={windowName(limit.windowDurationMins)}
+          fraction={(100 - limit.usedPercent) / 100} resetsAt={limit.resetsAt * 1000} color="mint" />)}</ul>}
+      </QuotaCard>
+    </ProviderUsagePopover>}
+    {(geminiConnected || geminiApiConnected) && <ProviderUsagePopover {...props} title="Gemini" logo="gemini"
+      quota={geminiGauge} loading={gemini?.loading} onRefresh={geminiConnected ? () => refreshUsage("antigravity") : null}>
+      {geminiConnected && <QuotaCard title="Google Antigravity" provider="gemini" current={provider === "antigravity"}
+        note={geminiGroups.length ? null : gemini.loading ? "Checking quota…" : "Account quota unavailable."}>
+        {geminiGroups.map((group, index) => <div className="provider-quota-group" key={group.name + index}>
+          <h4>{group.name}</h4>
+          <ul>{group.buckets.map((bucket, row) => <QuotaRow key={bucket.name + row} name={bucket.name} fraction={bucket.remainingFraction}
+            amount={bucket.remainingAmount} resetsAt={bucket.resetsAt} color="blue" />)}</ul>
+        </div>)}
+      </QuotaCard>}
+      {geminiApiConnected && <QuotaCard title="Gemini API" provider="gemini" current={provider === "gemini"}>
+        <a className="provider-quota-link" href="https://aistudio.google.com/usage" target="_blank" rel="noreferrer">AI Studio usage <ArrowUpRight size={12} /></a>
+      </QuotaCard>}
+    </ProviderUsagePopover>}
+    {(claudeCodeConnected || claudeConnections.length > 0) && <ProviderUsagePopover {...props} title="Claude" logo="anthropic" quota={claudeGauge}>
+      {claudeCodeConnected && <QuotaCard title="Claude Code" provider="claude-code" current={provider === "claude-code"}
+        note={claudePlan ? "Plan · " + claudePlan : "Claude subscription"}>
+        {codeQuota ? <ul>{codeQuota.limits.map(limit => <QuotaRow key={limit.kind} name={limit.label}
+          fraction={limit.remainingFraction} resetsAt={limit.resetsAt} color="orange" />)}</ul>
+          : <p>Quota appears when Claude Code reports it.</p>}
+        <a className="provider-quota-link" href="https://claude.ai/settings/usage" target="_blank" rel="noreferrer">Claude plan usage <ArrowUpRight size={12} /></a>
+      </QuotaCard>}
+      {!!claudeConnections.length && <QuotaCard title="Claude API" provider="anthropic" current={provider === "anthropic"}
+        note={apiQuota ? "Last API response · " + resetFormat.format(apiQuota.observedAt) : "Rate limits appear after a Claude API request."}>
+        {apiQuota && <ul>{apiQuota.limits.map(limit => <QuotaRow key={limit.kind} name={claudeLabels[limit.kind] || limit.kind}
+          fraction={limit.remainingFraction} resetsAt={limit.resetsAt} color="orange" verb="Refill" />)}</ul>}
+        <a className="provider-quota-link" href="https://platform.claude.com/usage/limits" target="_blank" rel="noreferrer">Claude Console limits <ArrowUpRight size={12} /></a>
+      </QuotaCard>}
+    </ProviderUsagePopover>}
+  </div>;
 }

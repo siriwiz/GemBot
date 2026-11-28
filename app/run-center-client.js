@@ -301,7 +301,7 @@ export function useRunCenter({ api, loaded, chatId, setWorkspace, flash, recover
   }, [loaded, request, chatId, ingest, liveIds]);
 
   async function act(operation, fields = {}) {
-    const key = operation + ":" + (fields.id || "");
+    const key = operation + ":" + (fields.id || "") + (fields.questionId ? ":" + fields.questionId : "");
     if (runningRequests.current.has(key)) return runningRequests.current.get(key);
     const work = (async () => {
       try {

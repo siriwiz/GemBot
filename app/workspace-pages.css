@@ -17,7 +17,7 @@
 .studio[data-theme] .workspace-page-tools .workforce-trigger { min-width:168px;max-width:210px;height:40px;border-radius:11px; }
 .workspace-page-tools .workforce-trigger .agent-avatar { width:30px;height:30px; }
 .workspace-page-tools .workforce-identity { max-width:120px; }
-.main-manage .panel { border-radius:16px;box-shadow:0 2px 10px #00000004; }
+.main-manage .panel { border-radius:16px;}
 .main-manage .collection-grid { gap:18px; }
 .main-manage .collection-card { padding:24px;min-height:180px;display:flex;flex-direction:column; }
 .main-manage .collection-card > p { line-height:1.75;margin-top:16px;flex:1; }
@@ -44,7 +44,7 @@
 .main-manage .settings-hub header p { max-width:60ch;font-size:13px;line-height:1.75; }
 .main-manage .settings-sections { grid-column:1;grid-row:2;align-self:start;position:sticky;top:0;display:grid;grid-template-columns:1fr;gap:7px;padding:0;background:transparent;border:0;border-radius:0; }
 .main-manage .settings-sections button { min-height:68px;padding:12px;gap:10px;border-radius:12px; }
-.main-manage .settings-sections button[aria-current="page"] { background:var(--surface);border-color:var(--border);box-shadow:0 2px 8px #00000004; }
+.main-manage .settings-sections button[aria-current="page"] { background:var(--surface);border-color:var(--border);}
 .main-manage .settings-sections small { white-space:normal;font-size:10px;line-height:1.6; }
 .main-manage .settings-sections button > svg { display:none; }
 .main-manage .settings-scroll > .management { grid-column:2;grid-row:2;max-width:none;margin:0;min-width:0; }

@@ -1,10 +1,12 @@
 const { clipboard, ipcMain } = require("electron");
 const path = require("node:path");
 
+const titlebarHeight = 40;
+
 function titlebarOptions() {
   return {
     titleBarStyle: "hidden",
-    titleBarOverlay: { color: "#f3f3f3", symbolColor: "#202020", height: 32 },
+    titleBarOverlay: { color: "#f3f3f3", symbolColor: "#202020", height: titlebarHeight },
   };
 }
 
@@ -15,7 +17,7 @@ function attachTitlebar(window, origin) {
   const update = (event, colors) => {
     if (!trusted(event)) return;
     if (!/^#[0-9a-f]{6}$/i.test(colors?.background) || !/^#[0-9a-f]{6}$/i.test(colors?.foreground)) return;
-    window.setTitleBarOverlay({ color: colors.background, symbolColor: colors.foreground, height: 32 });
+    window.setTitleBarOverlay({ color: colors.background, symbolColor: colors.foreground, height: titlebarHeight });
     window.setBackgroundColor(colors.background);
   };
   ipcMain.on("prism:titlebar-colors", update);

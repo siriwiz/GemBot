@@ -11,7 +11,7 @@ import {PinnedMessages} from "./pinned-messages";
 import {AppConnections,appConnectionOwner,useAppConnectionSync} from "./app-connections";
 import { planView } from "../lib/plan-view.mjs";
 import { DesktopTitlebar } from "./desktop-titlebar";
-import { ProviderUsageButton } from "./provider-usage";
+import { ProviderUsageButtons, useProviderUsageAccounts } from "./provider-usage";
 import {ContextButton} from "./workroom";
 import { ConversationTasksPopup } from "./conversation-tasks-popup";
 import {joinsPreviousMessage} from "../lib/chat-presentation.mjs";
@@ -37,6 +37,8 @@ import { agentHandle, loadStoredWorkspace, persistWorkspace } from "../lib/studi
 import { createStudioActions } from "./studio-actions";
 import { RoomDialog } from "./rooms";
 import { ToolApproval } from "./project-tools";
+import { AskUserCard } from "./ask-user-card";
+import { resolveQuestionAnswer } from "../lib/ask-user.mjs";
 import { ChatDisclosure, ChatEditedFiles, ChatFiles, ChatMemory, ChatToolActivity } from "./chat-evidence";
 import { AgentChatDirectory, AgentChatList, MainChatList, RoomList } from "./conversations";
 import { conversationLabels, conversationSection, messageKey } from "../lib/conversations.mjs";
@@ -102,11 +104,9 @@ function Sidebar({ page, section, go, start, select, chats, active, hide, collap
     <div className="brand"><Prism /><span><strong>GemBot</strong><small>AI WORKSPACE</small></span></div>
     <button className="new-chat" onClick={start} disabled={disabled}><Plus size={19} /><span>{section === "rooms" ? "New room" : "New chat"}</span><kbd>Ctrl N</kbd></button>
     <div className="sidebar-group">
-      <div className="sidebar-label">Workspace</div>
       {nav.map(item => <button key={item.id} className={"nav-btn " + (page === item.id ? "current" : "")} onClick={() => go(item.id)}><item.icon size={18} strokeWidth={1.8} />{item.label}</button>)}
     </div>
     <div className="sidebar-group history">
-      <div className="sidebar-label history-label">Conversations</div>
       <div className="conversation-switch" role="group" aria-label="Conversation sections">
         <button type="button" aria-pressed={section === "rooms"} onClick={() => go("rooms")}><Hash size={14} /> Rooms</button>
         <button type="button" aria-pressed={section === "agent-chats"} onClick={() => go("agent-chats")}><UserRound size={14} /> Agent Chat</button>
@@ -183,7 +183,7 @@ const ChatMessage = memo(function ChatMessage({ visibleReports, message, author,
         {actions && <div className="message-menu">{actions}</div>}
       </div>}
       {!activeMessage && message.taskStatusLabel && <div className="response-status task-status" role="status">{message.taskStatusLabel}</div>}
-      {activeMessage && <>
+      {activeMessage && activePhase !== "question" && <>
         {diagnostics}
         <ResponseStatus phase={activePhase} startedAt={run?.startedAt} />
       </>}
@@ -263,6 +263,7 @@ export default function Studio() {
   const [transientRun, setRunning] = useState(null);
   const [memoryAgent, setMemoryAgent] = useState("");
   const [transientApproval, setPending] = useState(null);
+  const [transientQuestion, setTransientQuestion] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState({ runId:null, taskId:null });
   const [profileId, setProfileId] = useState(null);
@@ -631,8 +632,12 @@ export default function Studio() {
   const waitingRun = runCenter.runs.find(run => run.chatId === chat?.id && run.status === "approval" && run.pending) || durable;
   const waiting = waitingRun?.pending;
   const liveAnswerId = transientRun ? transientRun.answerId : durable?.answer?.id;
-  const running = transientRun || (durable ? { ...durable, runId: durable.id, id: durable.chatId, startedAt: durableStartedAt, phase: durable.phase || "waiting" } : null);
+  const running = transientRun || (durable ? { ...durable, runId: durable.id, id: durable.chatId, startedAt: durableStartedAt, phase: durable.questions?.some(question => question.agentId === durable.agentId) ? "question" : durable.phase || "waiting" } : null);
   const pending = transientApproval || (waiting && { ...waiting, delegation: null, finish: (approved, reason, delegate) => runCenter.act("decide", { id: waitingRun.id, approvalId: waiting.id, approved, reason, delegate }).catch(() => {}) });
+  const questions = runCenter.runs.filter(run => run.chatId === chat?.id).flatMap(run =>
+    (run.questions || []).map(question => ({ question, runId: run.id })));
+  if (transientQuestion && transientQuestion.chatId === chat?.id) questions.push({ question: transientQuestion });
+
   const participantIds = channel ? new Set([agent.id, ...(chat.memberAgentIds || chat.messages.filter(message => message.role === "assistant").map(message => message.agentId)), ...(running?.id === chat.id ? [running.agentId] : [])]) : new Set();
   const participants = agents.filter(item => participantIds.has(item.id));
 
@@ -646,8 +651,31 @@ export default function Studio() {
     setWorkspace(previous => ({ ...previous, chats: previous.chats.map(item => item.id === id ? change(item) : item) }));
   }
 
+  function requestUserAnswer(request, signal) {
+    signal.throwIfAborted();
+    return new Promise((resolve, reject) => {
+      function clear() {
+        signal.removeEventListener("abort", stop);
+        setTransientQuestion(current => current?.id === request.id ? null : current);
+        setRunning(current => current?.phase === "question" ? { ...current, phase: "tools" } : current);
+      }
+      function stop() {
+        clear();
+        reject(signal.reason);
+      }
+      signal.addEventListener("abort", stop, { once: true });
+      setTransientQuestion({ ...request, finish(input) {
+        signal.throwIfAborted();
+        const answer = resolveQuestionAnswer(request, input);
+        clear();
+        resolve(answer);
+      } });
+      setRunning(current => current ? { ...current, phase: "question" } : current);
+    });
+  }
+
   function requestApproval(tool, args, signal, request) {
-    if (approvalMode === "auto") return Promise.resolve({ approved: true, request: { ...request, automatic: true } });
+    if (approvalMode === "auto" && tool.name !== "delete_file") return Promise.resolve({ approved: true, request: { ...request, automatic: true } });
     return new Promise(resolve => {
       let settled = false;
       function finish(approved, reason = "", automatic = false) {
@@ -676,10 +704,10 @@ export default function Studio() {
   }
 
   useEffect(() => {
-    if (approvalMode === "auto" && transientApproval?.finish) transientApproval.finish(true, "", true);
+    if (approvalMode === "auto" && transientApproval?.tool?.name !== "delete_file" && transientApproval?.finish) transientApproval.finish(true, "", true);
   }, [approvalMode, transientApproval?.id]);
 
-  const actions = createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, chatModelDraft, abortRef, api, requestApproval, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId: id => { setFilePreview(null); setDocumentId(id); }, setDialog, flash });
+  const actions = createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, chatModelDraft, abortRef, api, requestApproval, requestUserAnswer, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId: id => { setFilePreview(null); setDocumentId(id); }, setDialog, flash });
   const createCanvas = actions.createDocument;
   function openPlan(runId, taskId) {
     setDockWidth(Math.min(880, window.innerWidth - 32));
@@ -912,15 +940,15 @@ export default function Studio() {
             <h3>Threads</h3>{chats.filter(item => item.parentId === chat.id).map(item => <button className="text-btn" key={item.id} onClick={() => select(item.id)}>{item.title}</button>)}
     </>} />;
 
-  const quotaConnections = inConversation && chat && !isNewChat
-    ? [{ ...workspace.config, id: defaultConnection }, ...workspace.modelConnections]
-      .filter(item => ["anthropic", "gemini"].includes(item.provider) && Boolean(keys[item.id])) : [];
-  const providerUsage = inConversation && chat && !isNewChat ? {
-    api, usage: workspace.usage, provider: selectedModel.provider, connectionId: selectedModel.id,
-    model: selectedModel.model, quotaConnections, openModels: () => go("models"),
-  } : null;
+  const quotaAccounts = useProviderUsageAccounts(api, loaded, page === "models");
+  const quotaConnections = useMemo(() => [{ ...workspace.config, id: defaultConnection }, ...workspace.modelConnections]
+    .filter(item => ["anthropic", "gemini"].includes(item.provider) && Boolean(keys[item.id])), [workspace.config, workspace.modelConnections, keys]);
+  const providerUsage = {
+    usage: workspace.usage, provider: selectedModel.provider, connectionId: selectedModel.id,
+    model: selectedModel.model, quotaConnections, ...quotaAccounts, openModels: () => go("models"),
+  };
 
-  return <StudioTheme.Provider value={theme === "black" ? "dark" : theme === "white" ? "light" : theme}><div className="studio" data-theme={theme}><DesktopTitlebar theme={theme} title={inConversation ? (isNewChat ? null : chat?.direct ? agent.name : chat?.title) : label} context={inConversation && <ContextButton chat={chat}/>} usage={providerUsage && <ProviderUsageButton key={chat.id} {...providerUsage} />} /><button type="button" className="window-sidebar-toggle" aria-label={sidebar ? "Collapse sidebar" : "Expand sidebar"} title={sidebar ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={sidebar} onClick={() => { setSidebar(value => !value); setMobile(false); }}><PanelLeft size={18}/></button><nav className="window-history-controls" aria-label="Navigation history"><button type="button" aria-label="Go back" title="Go back" disabled={navigation.current.index<=0} onClick={()=>navigateHistory(-1)}><ChevronLeft size={18}/></button><button type="button" aria-label="Go forward" title="Go forward" disabled={navigation.current.index>=navigation.current.entries.length-1} onClick={()=>navigateHistory(1)}><ChevronRight size={18}/></button></nav>
+  return <StudioTheme.Provider value={theme === "black" ? "dark" : theme === "white" ? "light" : theme}><div className="studio" data-theme={theme}><DesktopTitlebar theme={theme} title={inConversation ? (isNewChat ? null : chat?.direct ? agent.name : chat?.title) : label} context={inConversation && <ContextButton chat={chat}/>} usage={<ProviderUsageButtons {...providerUsage}/>} /><button type="button" className="window-sidebar-toggle" aria-label={sidebar ? "Collapse sidebar" : "Expand sidebar"} title={sidebar ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={sidebar} onClick={() => { setSidebar(value => !value); setMobile(false); }}><PanelLeft size={18}/></button><nav className="window-history-controls" aria-label="Navigation history"><button type="button" aria-label="Go back" title="Go back" disabled={navigation.current.index<=0} onClick={()=>navigateHistory(-1)}><ChevronLeft size={18}/></button><button type="button" aria-label="Go forward" title="Go forward" disabled={navigation.current.index>=navigation.current.entries.length-1} onClick={()=>navigateHistory(1)}><ChevronRight size={18}/></button></nav>
     <input type="file" ref={uploadRef} hidden multiple onChange={attach} accept=".txt,.md,.csv,.tsv,.json,.log,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.html,.css,.pdf,.docx,.xlsx,image/png,image/jpeg,image/webp" />
     <input type="file" ref={importRef} hidden onChange={importBackup} accept=".json,application/json" />
     {mobile && <button className="mobile-scrim" aria-label="Close sidebar" onClick={() => setMobile(false)} />}
@@ -934,7 +962,7 @@ export default function Studio() {
         </div>
         <div className="top-actions">
           {renderWorkforce()}
-          {chat && <><PinnedMessages chat={chat} agents={agents} profile={userProfile} jump={select} update={values=>actions.updateRoom(chat.id,values)}/><ContextButton chat={chat} className="web-context-button"/><ProviderUsageButton key={chat.id} {...providerUsage} web /><button ref={conversationTasksAnchor} type="button" className="icon-btn workroom-tasks-button" aria-label="Conversation tasks" title="Conversation tasks" aria-haspopup="dialog" aria-expanded={inspector==="workroom"} onClick={()=>openWorkroom("workroom")}><ListChecks size={18}/></button></>}
+          {chat && <><PinnedMessages chat={chat} agents={agents} profile={userProfile} jump={select} update={values=>actions.updateRoom(chat.id,values)}/><ProviderUsageButtons {...providerUsage} web/><ContextButton chat={chat} className="web-context-button"/><button ref={conversationTasksAnchor} type="button" className="icon-btn workroom-tasks-button" aria-label="Conversation tasks" title="Conversation tasks" aria-haspopup="dialog" aria-expanded={inspector==="workroom"} onClick={()=>openWorkroom("workroom")}><ListChecks size={18}/></button></>}
           {chat && <button type="button" className="global-workspace-search chat-header-search" aria-label="Search chats" title="Search this conversation" onClick={() => setDialog({ type: "search", scope: "current" })}><Search size={18}/></button>}
           {chat && <button type="button" className="icon-btn chat-members-action" aria-label={chat.direct ? "Agent profile" : channel ? "Members" : "Conversation details"} title={chat.direct ? "Agent profile" : channel ? "Members" : "Conversation details"} aria-expanded={chat.direct ? profile?.id === agent.id : inspector === (channel ? "members" : "room")} onClick={() => chat.direct && roomAgent ? (profile?.id === agent.id ? setInspector(null) : openProfile(agent.id)) : setInspector(inspector === (channel ? "members" : "room") ? null : channel ? "members" : "room")}>
             {chat.direct ? <UserRound size={18}/> : <Users size={18}/>}
@@ -1018,6 +1046,10 @@ export default function Studio() {
           </section>}
         </div>
         <div className="composer-wrap">
+          {!!questions.length && <section className="ask-user-dock" aria-label="Questions from agents">
+            {questions.map(({ question, runId }) => <AskUserCard key={question.id} request={question}
+              onAnswer={runId ? input => runCenter.act("answer_question", { id: runId, questionId: question.id, ...input }) : question.finish} />)}
+          </section>}
           {chat?.mode === "local" && localSetup && <div className="project-capability">
             <Wrench size={13} />
             {localSetup === "folder" && <><span>Link a project folder to use local tools.</span><button type="button" onClick={configureProject} disabled={Boolean(running)}>Link folder</button></>}

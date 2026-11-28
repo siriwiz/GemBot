@@ -7,14 +7,15 @@
 .memory-title p { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .memory-toolbar { justify-content: space-between; flex-wrap: wrap; padding: 5px 0; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
 .memory-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.memory-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 640; }
+.memory-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 640; }
 .memory-tabs button[aria-pressed="true"], .memory-tabs button:hover { background: var(--accent-soft); color: var(--accent); }
 .memory-tabs b { border-radius: 5px; padding: 1px 4px; background: var(--surface); font-size: 10px; }
 .memory-agent-filter { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 11px; }
 .memory-agent-filter select { min-height: 33px; max-width: 190px; }
 .memory-filters { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .memory-filters select { width: auto; min-width: 104px; }
-.memory-filters button[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+.memory-filters .button.secondary { border: 0; }
+.memory-filters .button.secondary:is(:hover, [aria-pressed="true"]) { color: var(--ink); background: var(--accent-soft); }
 .memory-search { flex: 1 1 175px; display: flex; align-items: center; gap: 5px; padding-inline-start: 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--muted); }
 .memory-search input:not([type="file"]) { background: transparent; border: 0; outline: none; min-width: 0; }
 .memory-notes-layout { display: grid; grid-template-columns: minmax(200px, 27%) minmax(0, 1fr); gap: 12px; min-height: max(480px, calc(100dvh - 280px)); }
@@ -23,13 +24,12 @@
 .memory-index header svg, .memory-index-item > svg, .memory-proposal-head > svg { color: var(--accent); flex: 0 0 auto; }
 .memory-index header span { margin-inline-start: auto; color: var(--muted); font-size: 11px; }
 .memory-index-scroll { padding: 6px; overflow: auto; max-height: max(450px, calc(100dvh - 310px)); }
-.memory-index-item { width: 100%; text-align: left; display: flex; align-items: center; gap: 8px; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 8px; min-height: 48px; }
+.memory-index-item { width: 100%; text-align: left; display: flex; align-items: center; gap: 8px; background: transparent; border: 0; border-radius: 8px; padding: 8px; min-height: 48px; }
 .memory-index-item > span { display: grid; flex: 1; min-width: 0; gap: 3px; }
 .memory-index-item strong, .memory-index-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .memory-index-item strong { font-size: 12px; }
 .memory-index-item small { color: var(--muted); font-size: 10.5px; }
 .memory-index-item:hover, .memory-index-item[aria-pressed="true"] { background: var(--accent-soft); }
-.memory-index-item[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 16%, var(--border)); }
 .memory-reader-bar { color: var(--muted); font-size: 11px; }
 .memory-reader-bar > span { display: inline-flex; align-items: center; gap: 4px; }
 .memory-reader-bar .action-row { margin-inline-start: auto; }
@@ -67,6 +67,7 @@
 .memory-map-toolbar > div > svg { color: var(--accent); }
 .memory-map-toolbar button { margin-left: 0; }
 .memory-map-hint { padding: 5px 8px; border-radius: 7px; color: #adb9d2; background: #101728d9; border: 1px solid #8395c02e; font-size: 10px; pointer-events: none; }
+.memory-flow :is(.react-flow__controls, .react-flow__minimap) { box-shadow: none; }
 .memory-flow .react-flow__node { transition: opacity .16s ease; }
 .memory-flow .react-flow__node.draggable { cursor: grab; }
 .memory-flow .react-flow__node.dragging { cursor: grabbing; }
@@ -82,14 +83,9 @@
   border: 1px solid color-mix(in srgb, var(--node-color) 32%, var(--border));
   border-inline-start: 3px solid var(--node-color);
   border-radius: 13px;
-  box-shadow: var(--raised);
-  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+  transition: background-color .16s ease;
 }
-.memory-node-card:hover { background-color: var(--surface-2); }
-.memory-node-card[data-selected="true"] {
-  border-color: var(--node-color);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--node-color) 26%, transparent), var(--raised);
-}
+.memory-node-card:is(:hover, [data-selected="true"]) { background-color: var(--surface-2); }
 .memory-node-icon {
   display: grid;
   flex: 0 0 29px;

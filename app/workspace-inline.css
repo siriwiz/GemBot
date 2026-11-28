@@ -43,7 +43,7 @@
 .sidebar-agent-icon .agent-avatar { width:32px;height:32px;flex-basis:32px; }
 .sidebar-rail-footer { flex-shrink:0;padding-top:6px; }
 
-.window-sidebar-toggle { position:fixed;left:8px;top:0;z-index:101;display:grid;place-items:center;width:32px;height:32px;padding:0;background:transparent;border:0;border-radius:7px;color:var(--muted);-webkit-app-region:no-drag;app-region:no-drag; }
+.window-sidebar-toggle { position:fixed;left:8px;top:calc((var(--desktop-titlebar-height,32px) - 32px) / 2);z-index:101;display:grid;place-items:center;width:32px;height:32px;padding:0;background:transparent;border:0;border-radius:7px;color:var(--muted);-webkit-app-region:no-drag;app-region:no-drag; }
 .window-sidebar-toggle:hover { color:var(--ink);background:var(--surface-2); }.window-sidebar-toggle:focus-visible { outline:2px solid var(--accent);outline-offset:-3px; }
 .studio:not(.studio-desktop) .sidebar { padding-top:44px; }
 @media(max-width:720px){.window-sidebar-toggle{display:none;}.studio:not(.studio-desktop) .sidebar{padding-top:16px;}}

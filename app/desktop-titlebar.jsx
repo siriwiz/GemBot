@@ -28,5 +28,5 @@ export function DesktopTitlebar({ theme, title, context, workforce, usage }) {
   }, [theme]);
 
   if (!desktop) return null;
-  return <div className="desktop-titlebar" aria-label="GemBot window title bar"><div className="desktop-context-path" aria-hidden="true"/><div className="desktop-titlebar-actions">{workforce}{context}{usage}</div></div>;
+  return <div className="desktop-titlebar" aria-label="GemBot window title bar"><div className="desktop-context-path" aria-hidden="true"/><div className="desktop-titlebar-actions">{workforce}{usage}{context}</div></div>;
 }

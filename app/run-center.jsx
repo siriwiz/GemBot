@@ -67,7 +67,7 @@ export function RunCenter({ memories = [], center, openChat, openDocument, keys,
         {run ? <>
           <header><div><h2>{run.missionTitle || run.roomTitle}</h2><p>{run.mission ? run.roomTitle + " · " : ""}{run.agent} · {run.model || run.provider}</p></div><span className="run-state" data-state={run.status}>{labels[run.status]}</span></header>
           <div className="action-row">
-            {(!run.workflowId || run.workflow?.chatId) && <Button onClick={() => openChat(run.chatId, run.mission ? "mission:" + run.id : run.answer?.id)}><ArrowUpRight size={15} /> Open conversation</Button>}
+            {(!run.workflowId || run.workflow?.chatId) && <Button onClick={() => openChat(run.chatId, run.mission ? "mission:" + run.id : run.answer?.id)}><ArrowUpRight size={15} /> {run.questions?.length ? "Answer in chat" : "Open conversation"}</Button>}
             {runInProgress(run) && <Button disabled={busy} onClick={() => void request("stop", { id: run.id })}><Square size={14} /> {run.mission ? "Pause" : "Stop"}</Button>}
             {(["failed", "interrupted", "review"].includes(run.status) || ((run.workflowId || run.mission) && run.status === "stopped") || (run.mission && ["unverified", "needs_input"].includes(run.status))) && !run.uncertain?.length && <Button variant="primary" disabled={busy} onClick={() => void request("resume", { id: run.id, keys, connectorKeys })}><Play size={14} /> Resume</Button>}
           </div>

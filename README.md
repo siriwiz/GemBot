@@ -14,6 +14,16 @@
 
 [Download for Windows](https://github.com/siriwiz/GemBot/releases/latest) · [Demo](#gembot-in-action) · [Agents & mascots](#agents-and-mascots) · [Chat cards](#chat-cards-and-rich-output) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
 
+## What’s new in v3.9.47
+
+- **Built-in plugins** bring Local Work, PTC, Code Intelligence, Visual QA, Local Data & SQL, and MCP Bridge into one settings section.
+- **Code Intelligence** outlines JavaScript and TypeScript with line numbers and checks recently edited files for diagnostics.
+- **Visual QA** adds hover, computed CSS inspection, pixel comparison, and Before/After screenshots in Canvas. Artifact metadata survives long tool responses.
+- **Project data** supports DuckDB queries across workspace CSV, JSON, SQLite, and Parquet files. Query errors include the loaded table schema. Text file deletion requires review of the diff.
+- **PTC** returns exact file sizes alongside the existing glob path list. Batch reads accept either representation.
+- **MCP** supports Streamable HTTP and owner-configured stdio servers, with agent-side tool discovery. See [Local MCP servers](docs/local-mcp.md).
+- **Desktop** adds inline agent questions, provider quota rings that show remaining usage, and cleaner title bar, memory, and theme styling.
+
 ## GemBot in action
 
 ![GemBot New Chat with an empty composer, agent and model controls, and quick actions](docs/media/new-chat.png)

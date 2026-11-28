@@ -1,5 +1,6 @@
 import {memo, useEffect, useLayoutEffect, useRef} from 'react';
 import {activityPhase} from '../lib/activity-phase.mjs';
+import { MessageCircleQuestion } from "lucide-react";
 
 // Time is local and monotonic: model packets do not drive or reset this clock.
 export const LiveElapsed = memo(function LiveElapsed({startedAt}) {
@@ -19,6 +20,7 @@ export function GemWorkMotion() {
 }
 export function ResponseStatus({phase,startedAt}) {
  const normalized=activityPhase(phase);
+ if(normalized==="question")return <div className="response-status gem-work-status" role="status"><MessageCircleQuestion size={16}/>Waiting for you</div>;
  const label=normalized==='approval'?'Awaiting approval':normalized==='learning'?'Saving memory':'Mining ideas';
  return <div className={"response-status gem-work-status" + (label === 'Mining ideas' ? ' gem-shimmer-row' : '')}><GemWorkMotion/><span className={label === 'Mining ideas' ? 'gem-work-label' : undefined} role="status" aria-live="polite">{label}</span><span className="gem-work-separator" aria-hidden="true">·</span><LiveElapsed startedAt={startedAt}/></div>;
 }

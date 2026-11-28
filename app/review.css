@@ -14,7 +14,6 @@
 .studio:is([data-theme="dark"],[data-theme="black"]) .inline-approval { --approval-tone: #ffd28f; }
 .inline-approval[data-state="waiting"] {
   border-color: color-mix(in srgb, var(--approval-tone) 34%, var(--border));
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--approval-tone) 10%, transparent);
 }
 .inline-approval-head { display: flex; flex-wrap: wrap; align-items: center; gap: 11px; padding: 10px 13px; }
 .inline-approval[data-state="waiting"] .inline-approval-head { padding: 13px 14px; background: var(--approval-tint); }

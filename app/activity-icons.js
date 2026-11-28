@@ -9,7 +9,7 @@ import { activityEventKind } from "../lib/activity-labels.mjs";
 
 const actionIcons = new Map([
   ["read_tool_guide", BookOpenText], ["tool_guide", BookOpenText], ["load_skill", BookOpenText], ["read_skill_reference", BookOpenText],
-  ["update_plan", ListTodo],
+  ["update_plan", ListTodo], ["ask_user", MessageSquareText],
   ["list_artifacts", Files], ["list_room_artifacts", Files], ["read_artifact", FileText],
   ["read_conversation", MessageSquareText], ["search_chat_history", MessagesSquare],
   ["search_memory", Database], ["propose_memory", NotebookPen],
