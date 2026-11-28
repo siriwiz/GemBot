@@ -15,7 +15,6 @@ import { ProviderUsageButton } from "./provider-usage";
 import {ContextButton} from "./workroom";
 import { ConversationTasksPopup } from "./conversation-tasks-popup";
 import {joinsPreviousMessage} from "../lib/chat-presentation.mjs";
-import { thinkingChoices, thinkingDisplay } from "../lib/compatible-model.mjs";
 import { ChatHeading } from "./chat-heading";
 import { AgentTasksPopup, RoomMembers, ConversationDetails } from "./agent-surfaces";
 import { WorkspacePageContext } from "./workspace-page";
@@ -27,7 +26,7 @@ import { AgentActivityBadge, WorkforceIndicator, WorkspaceApprovalSwitch } from 
 import { activityLabel } from "../lib/activity-phase.mjs";
 import { ActionMenu, MenuItem } from "./menus";
 import { AgentAvatar, AgentProfile } from "./agent-profile";
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, ArrowUp, Blocks, BookOpen, Brain, ChartNoAxesCombined, ChevronLeft, ChevronRight, ChevronsUpDown, CircleAlert, Clock3, Copy, Ellipsis, FileText, FolderOpen, Gauge, HardDrive, Hash, Layers3, ListChecks, Menu, MessageCircle, MessageSquare, PanelLeft, PanelRight, Paperclip, Pencil, Pin, Plug2, Plus, RotateCcw, Search, Settings, ShieldCheck, Sparkles, Square, Terminal, Trash2, UserRound, Users, Wrench, X } from "lucide-react";
 import { PrismMarkdown } from "./markdown";
 import { ChatAscii } from "./chat-ascii";
@@ -64,7 +63,7 @@ import { ChatMission, MissionDialog } from "./mission";
 import { HarnessEvals } from "./harness-evals";
 import { nativeProvider } from "../lib/native-provider-config.mjs";
 import { projectAccess } from "../lib/local-tool-catalog";
-import { ModelMenu, RunIndicator, RunPulse } from "./run-usage";
+import { ComposerModelMenu } from "./composer-model-menu";
 import { connectionFrom, defaultConnection, modelConfig, modelFor } from "../lib/model-connections";
 import PentestPanel from "./pentest";
 import { AgentDialog, AgentsPanel, ConnectorDialog, SettingsPanel, ToolsPanel } from "./panels";
@@ -258,7 +257,7 @@ export default function Studio() {
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState([]);
   const [keys, setKeys] = useState({});
-  const [modelChoice, setModelChoice] = useState(undefined);
+  const [chatModelDraft, setChatModelDraft] = useState({});
   const [connectorKeys, setConnectorKeys] = useState({});
   const [token, setToken] = useState("");
   const [transientRun, setRunning] = useState(null);
@@ -316,9 +315,8 @@ export default function Studio() {
   const reportVisibility = useMemo(()=>reportPresentation((chat?.messages||[]).slice(visibleStart,visibleEnd),workspace.documents),[chat?.messages,visibleStart,visibleEnd,workspace.documents]);
   const canRunMission = Boolean(channel && chat.mode === "local" && chat.projectFolder);
   const mentionAgents = useMemo(() => inConversation ? new Map(agents.map(item => [agentHandle(item), item])) : null, [inConversation, agents]);
-  const selectedModel = modelFor(workspace, chat || { modelConnectionId: modelChoice }, agent, keys);
-  const chatThinkingOptions = thinkingChoices(selectedModel);
-  const thinkingLabel = thinkingDisplay(selectedModel, agent.thinking || thinking);
+  const chatModelOptions = chat || chatModelDraft;
+  const selectedModel = modelFor(workspace, chatModelOptions, agent, keys);
   const missingDm = Boolean(chat?.direct && !roomAgent);
   const localAccess = projectAccess(agent);
   const connectedForLocalWork = selectedModel.provider !== "demo";
@@ -501,7 +499,7 @@ export default function Studio() {
     if (section === "rooms") { setDialog({ type: "room" }); return; }
     lastBySection.current.chat = null;
     setAgentId("prism");
-    setModelChoice(undefined);
+    setChatModelDraft({});
     select(null, undefined, "chat");
   }
 
@@ -524,6 +522,53 @@ export default function Studio() {
     }
     return response.headers.get("Content-Type")?.includes("application/x-ndjson") ? response : response.json();
   }, [token]);
+
+  async function syncSkillFolder(path, { add = false, useDefault = false, signal } = {}) {
+    const result = await api({ action: "local_work", operation: "skills_scan", folder: path, useDefault }, signal);
+    if (signal?.aborted) return result;
+    const { folder, skills } = result;
+    setWorkspace(previous => {
+      const registered = previous.skillFolders.some(item => item.id === folder.id);
+      if (!useDefault && !registered && (!add || previous.skillFolders.filter(item => !item.isDefault).length >= 20)) return previous;
+      const folderIds = new Set([folder.id]);
+      if (useDefault) {
+        for (const item of previous.skillFolders) if (item.isDefault) folderIds.add(item.id);
+      }
+      const existing = new Map(previous.skills.filter(item => item.folderId === folder.id).map(item => [item.id, item]));
+      const linked = skills.map(item => ({
+        ...item, enabled: existing.get(item.id)?.enabled ?? true,
+      }));
+      return {
+        ...previous,
+        skillFolders: useDefault ? [folder, ...previous.skillFolders.filter(item => !folderIds.has(item.id))]
+          : registered ? previous.skillFolders : [...previous.skillFolders, folder],
+        skills: [...previous.skills.filter(item => !folderIds.has(item.folderId)), ...linked],
+      };
+    });
+    return result;
+  }
+
+  const refreshSavedSkillFolders = useEffectEvent(signal => {
+    void syncSkillFolder(undefined, { useDefault: true, signal }).catch(() => {});
+    for (const folder of workspace.skillFolders) {
+      if (!folder.isDefault) void syncSkillFolder(folder.path, { signal }).catch(() => {});
+    }
+  });
+
+  useEffect(() => {
+    if (!loaded) return;
+    const controller = new AbortController();
+    refreshSavedSkillFolders(controller.signal);
+    return () => controller.abort();
+  }, [loaded, api]);
+
+  function unlinkSkillFolder(folderId) {
+    setWorkspace(previous => ({
+      ...previous,
+      skillFolders: previous.skillFolders.filter(item => item.id !== folderId),
+      skills: previous.skills.filter(item => item.folderId !== folderId),
+    }));
+  }
 
   useEffect(() => {
     if (!loaded || !localRouterProfile()) return;
@@ -634,7 +679,7 @@ export default function Studio() {
     if (approvalMode === "auto" && transientApproval?.finish) transientApproval.finish(true, "", true);
   }, [approvalMode, transientApproval?.id]);
 
-  const actions = createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, modelChoice, abortRef, api, requestApproval, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId: id => { setFilePreview(null); setDocumentId(id); }, setDialog, flash });
+  const actions = createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, chatModelDraft, abortRef, api, requestApproval, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId: id => { setFilePreview(null); setDocumentId(id); }, setDialog, flash });
   const createCanvas = actions.createDocument;
   function openPlan(runId, taskId) {
     setDockWidth(Math.min(880, window.innerWidth - 32));
@@ -659,6 +704,10 @@ export default function Studio() {
 
   function submit(retry) {
     if (!loaded || missingDm || running || (selectedModel.provider !== "demo" && !approvalReady) || (!retry && !draft.trim() && !files.length)) return;
+    if (selectedModel.provider !== "demo" && !nativeProvider(selectedModel.provider) && !selectedModel.model) {
+      flash("Choose a model from the chat composer.");
+      return;
+    }
     if (channel) {
       setRoomPage(null);
       setJump(null);
@@ -779,7 +828,7 @@ export default function Studio() {
     const base = draft.id === defaultConnection;
     const config = modelConfig(draft);
     const savedRouter = config?.provider === "openrouter" && config.auth === "oauth" && secret?.startsWith("prism-router:");
-    if (!config || (config.provider !== "demo" && !nativeProvider(config.provider) && (!config.url || (!config.model && (!savedRouter || useNow)))) || (config.auth === "oauth" && !secret)) return null;
+    if (!config || (config.provider !== "demo" && !nativeProvider(config.provider) && (!config.url || (!config.model && !secret && !["strata", "ollama", "lmstudio", "custom"].includes(config.provider)))) || (config.auth === "oauth" && !secret)) return null;
     const item = base ? { ...config, id: defaultConnection } : connectionFrom({ ...draft, id: draft.id || crypto.randomUUID() });
     if (!item) return null;
     const former = base ? workspace.config : workspace.modelConnections.find(row => row.id === item.id);
@@ -792,21 +841,40 @@ export default function Studio() {
     }
     if (former?.provider === "openrouter" && former.auth === "oauth" && !savedRouter) removeRouterKey(item.id);
     setKeys(previous => ({ ...previous, [item.id]: secret }));
-    if (base) patchWorkspace({ config });
-    else setWorkspace(previous => ({ ...previous, modelConnections: [item, ...previous.modelConnections.filter(row => row.id !== item.id)], defaultModelId: useNow ? item.id : previous.defaultModelId }));
+    const changedAccount = Boolean(former && (former.provider !== config.provider || former.url !== config.url || keys[item.id] !== secret));
+    setWorkspace(previous => ({
+      ...previous,
+      ...(base ? { config } : { modelConnections: [item, ...previous.modelConnections.filter(row => row.id !== item.id)], defaultModelId: useNow ? item.id : previous.defaultModelId }),
+      ...(changedAccount ? {
+        modelCapabilities: previous.modelCapabilities.filter(row => row.connectionId !== item.id),
+        chats: previous.chats.map(room => room.modelCapability?.connectionId === item.id ? { ...room, modelCapability: undefined } : room),
+      } : {}),
+    }));
     return item;
   }
   async function removeModel(id) {
     if (localRouterProfile()) await api({ action: "model_credentials", operation: "remove", owner: routerOwner(), id });
     const former = workspace.modelConnections.find(row => row.id === id);
     if (former?.provider === "openrouter" && former.auth === "oauth") removeRouterKey(id);
-    setWorkspace(previous => ({ ...previous, defaultModelId: previous.defaultModelId === id ? null : previous.defaultModelId, modelConnections: previous.modelConnections.filter(item => item.id !== id), agents: previous.agents.map(item => item.modelConnectionId === id ? { ...item, modelConnectionId: undefined } : item), chats: previous.chats.map(item => item.modelConnectionId === id ? { ...item, modelConnectionId: undefined } : item) }));
-    if (modelChoice === id) setModelChoice(undefined);
+    setWorkspace(previous => ({ ...previous, defaultModelId: previous.defaultModelId === id ? null : previous.defaultModelId, modelCapabilities: previous.modelCapabilities.filter(item => item.connectionId !== id), modelConnections: previous.modelConnections.filter(item => item.id !== id), agents: previous.agents.map(item => item.modelConnectionId === id ? { ...item, modelConnectionId: undefined } : item), chats: previous.chats.map(item => item.modelConnectionId === id ? { ...item, modelConnectionId: undefined, modelOverride: undefined, modelEffort: undefined, modelCapability: undefined } : item) }));
+    setChatModelDraft(previous => previous.modelConnectionId === id ? {} : previous);
     setKeys(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
   }
-  function chooseModel(modelConnectionId) {
-    if (chat) actions.updateRoom(chat.id, { modelConnectionId });
-    else setModelChoice(modelConnectionId);
+  function saveCapability(item, replace = true) {
+    setWorkspace(previous => {
+      const entries = previous.modelCapabilities || [];
+      if (!replace && entries.some(row => row.id === item.id)) return previous;
+      return { ...previous, modelCapabilities: [item, ...entries.filter(row => row.id !== item.id)].slice(0, 300) };
+    });
+  }
+
+  function recordProbeUsage(row) {
+    setWorkspace(previous => ({ ...previous, usage: [row, ...previous.usage].slice(0, 50000) }));
+  }
+
+  function updateChatModel(values) {
+    if (chat) actions.updateRoom(chat.id, values);
+    else setChatModelDraft(previous => ({ ...previous, ...values }));
   }
 
   const label = page === "runs" ? "Run history" : page === "evals" ? "Evals" : page === "usage" ? "Usage" : conversationLabels[page] || (isSettingsPage(page) ? "Settings" : nav.find(item => item.id === page)?.label);
@@ -974,14 +1042,10 @@ export default function Studio() {
                     {agents.map(item => <MenuItem key={item.id} selected={item.id === agent.id} onClick={() => { if (chat) actions.updateRoom(chat.id, { agentId: item.id }); else setAgentId(item.id); }}><AgentAvatar agent={item} size="small" /><span className="menu-agent-label"><strong>{item.name}</strong><small>@{agentHandle(item)}</small></span></MenuItem>)}
                     <MenuItem onClick={() => openProfile(agent.id)}><UserRound size={15} />View current agent profile</MenuItem>
                   </ActionMenu>}
-                {["strata", "custom"].includes(selectedModel.provider) && !missingDm && <ActionMenu label={"Thinking: " + thinkingLabel} placement="above" caret className={"composer-option thinking-option " + (thinkingLabel !== "Off" ? "chosen" : "")}
-                  trigger={<><Brain size={15} /><span>Thinking <strong>{thinkingLabel}</strong></span></>}>
-                  {!chatThinkingOptions.length ? <MenuItem onClick={() => go("models")}><Settings size={15}/>Check Thinking support in Models</MenuItem> : agent.thinking ? <MenuItem onClick={() => openProfile(agent.id)}><UserRound size={15} />Configured in agent profile</MenuItem> : chatThinkingOptions.map(level =>
-                    <MenuItem key={level.id} selected={thinkingLabel === level.label} onClick={() => patchWorkspace({ thinking: level.id })}>{level.label}</MenuItem>)}
-                </ActionMenu>}
               </div>
               <div className="composer-right">
-                <ModelMenu workspace={workspace} current={selectedModel} selection={chat ? chat.modelConnectionId : modelChoice} choose={chooseModel} manage={() => go("models")} disabled={Boolean(running)} />
+                <ComposerModelMenu key={chat?.id || "new-chat"} workspace={workspace} room={chatModelOptions} agent={agent}
+                  current={selectedModel} keys={keys} api={api} change={updateChatModel} saveCapability={saveCapability} recordProbeUsage={recordProbeUsage} manage={() => go("models")} disabled={Boolean(running) || missingDm} />
                 {running ? <button type="button" className="send-btn" aria-label="Stop generating" onClick={() => { if (running.runId) void runCenter.act("stop", { id: running.runId }).catch(() => {}); else abortRef.current?.abort(); }}><Square size={16} fill="currentColor" /></button> : <button type="submit" className="send-btn" aria-label="Send message" disabled={!loaded || missingDm || (selectedModel.provider !== "demo" && !approvalReady) || (!draft.trim() && !files.length)}><ArrowUp size={21} /></button>}
               </div>
             </div>
@@ -989,7 +1053,7 @@ export default function Studio() {
           <div className="composer-footer">
             {chat?.mode === "pentest" ? <span className="composer-folder"><ShieldCheck size={14}/>Scoped Pentest</span> : <WorkspaceFolder key={chat?.id || "new-chat"} folder={chat?.projectFolder} chats={chats} api={api} disabled={Boolean(running)} select={root => {
               if (chat) actions.updateRoom(chat.id, { projectFolder: root, mode: "local" });
-              else { actions.saveRoom({ title: "New chat", kind: "chat", agentId, mode: "local", projectFolder: root, modelConnectionId: modelChoice }); setDraft(draft); setFiles(files); }
+              else { actions.saveRoom({ title: "New chat", kind: "chat", agentId, mode: "local", projectFolder: root, ...chatModelDraft }); setDraft(draft); setFiles(files); }
             }}/>}
             <span className="composer-keyboard"><kbd>Enter</kbd> to send · <kbd>Shift Enter</kbd> for a new line</span>
             {isNewChat ? <ContextButton className="new-chat-context-button"/> : <span>{Number.isFinite(contextTokens) ? (lastContext.contextTokens === undefined ? "Estimated prompt · " : "Last prompt · ") + contextTokens.toLocaleString() + " tokens" : "Saved on this device"}</span>}
@@ -1006,14 +1070,15 @@ export default function Studio() {
         {inspector === "members" && channel && <RoomMembers agents={participants} profile={userProfile} close={()=>setInspector(null)} openAgent={openProfile} editUser={editProfile} manage={()=>setDialog({type:"room",item:chat,parent})}/>}
       </div> : <WorkspacePageContext.Provider value={{ settings:isSettingsPage(page), controls:managementControls }}><div className={"management-scroll" + (isSettingsPage(page) ? " settings-scroll" : "")}>
         {isSettingsPage(page) && <SettingsNavigation page={page} select={go}/>}
-        {page === "models" && <ModelsPanel workspace={workspace} keys={keys} api={api} recordProbeUsage={row=>setWorkspace(previous=>({...previous,usage:[row,...previous.usage].slice(0,50000)}))} save={saveModel} activate={id => patchWorkspace({ defaultModelId: id === defaultConnection ? null : id })} remove={removeModel} />}
+        {page === "models" && <ModelsPanel workspace={workspace} keys={keys} api={api} recordProbeUsage={recordProbeUsage} save={saveModel} activate={id => patchWorkspace({ defaultModelId: id === defaultConnection ? null : id })} remove={removeModel} />}
         {page === "rooms" && <section className="management"><PageHeading title="Rooms" detail="Create a room for a topic, team, or project." action={<Button variant="primary" onClick={startConversation}><Plus size={16} /> Create room</Button>}/></section>}
         {page === "drive" && <DrivePanel agents={agents} api={api} chats={chats} current={activeChat} documents={workspace.documents} openDocument={openCanvas} openFile={openFile} />}
         {page === "agent-chats" && <AgentChatDirectory agents={agents} open={openAgentChat} running={running} />}
         {page === "agents" && <AgentsPanel agents={agents} running={running} start={openAgentChat} edit={item => setDialog({ type: "agent", item })} openProfile={id => profile?.id === id ? setInspector(null) : openProfile(id)} selectedProfileId={profile?.id} profilePanel={profile && renderProfile()} />}
         {page === "reports" && <Reports usage={workspace.usage} openUsage={() => go("usage")} />}
         {page === "usage" && <UsagePanel usage={workspace.usage} chats={chats} agents={agents} openChat={select} />}
-        {["documents", "skills"].includes(page) && <LibraryPanel key={page} kind={page} items={workspace[page]} chats={chats} open={openCanvas} openChat={select} remove={id => actions.removeItem(page, id)} edit={item => page === "documents" ? createCanvas("Untitled document") : setDialog({ type: "library", kind: page, item })} />}
+        {["documents", "skills"].includes(page) && <LibraryPanel key={page} kind={page} items={workspace[page]} chats={chats}
+          skillFolders={workspace.skillFolders} syncSkillFolder={syncSkillFolder} unlinkSkillFolder={unlinkSkillFolder} api={api} open={openCanvas} openChat={select} remove={id => actions.removeItem(page, id)} edit={item => page === "documents" ? createCanvas("Untitled document") : setDialog({ type: "library", kind: page, item })} />}
         {page === "runs" && <RunCenter memories={workspace.memories} replyTask={actions.followTask} copyTask={copyTaskId} center={runCenter} openRequest={runDetailRequest} consumeOpenRequest={()=>setRunDetailRequest(null)} agents={agents} openChat={select} openDocument={openCanvas} createCanvas={createCanvas} keys={keys} connectorKeys={connectorKeys} runEval={() => go("evals")} />}
         {page === "evals" && <HarnessEvals api={api} openRuns={() => go("runs")} />}
         {page === "tools" && <ToolsPanel appConnections={<AppConnections api={api} sync={syncAppAccounts} connectors={connectors} toggleConnector={id=>setWorkspace(previous=>({...previous,connectors:previous.connectors.map(item=>item.id===id?{...item,enabled:!item.enabled}:item)}))}/>} connectors={connectors} builtins={builtins} toggleBuiltins={() => patchWorkspace({ builtins: !builtins })} edit={item => setDialog({ type: "connector", item })} toggleConnector={id => setWorkspace(previous => ({ ...previous, connectors: previous.connectors.map(item => item.id === id ? { ...item, enabled: !item.enabled } : item) }))} />}

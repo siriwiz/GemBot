@@ -187,7 +187,7 @@ export function ModelsPanel({ workspace, keys, save, activate, remove, api, reco
     setStatus(null);
     try {
       const saved = await save({ ...draft, contextMetadata: metadata }, native ? "" : key, useNow);
-      if (!saved) { setStatus({ error: true, text: draft.auth === "oauth" && !key ? "Authorize the account before saving." : "Enter a base URL and a model ID." }); return; }
+      if (!saved) { setStatus({ error: true, text: draft.auth === "oauth" && !key ? "Authorize the account before saving." : "Enter a base URL and your API key, or a default model for a local endpoint." }); return; }
       setDraft(saved);
       setStatus({ text: useNow ? "Connection saved and set as default." : "Connection saved." });
     } catch (error) { setStatus({ error: true, text: error.message }); }
@@ -208,7 +208,7 @@ export function ModelsPanel({ workspace, keys, save, activate, remove, api, reco
         {configs.map(item => {
           const vendor = byProvider(item.provider);
           return <button type="button" key={item.id} className={"provider-row " + (item.id === draft.id ? "selected" : "")} onClick={() => select(item)} disabled={busy}>
-            <span className={"provider-mark " + vendor.color}><ModelLogo provider={vendor.id} model={item.model} size={22} /></span>
+            <span className={"provider-mark " + vendor.color}><ModelLogo provider={vendor.id} model={item.model} connectionName={item.title} size={22} /></span>
             <span><strong>{item.title}</strong><small>{vendor.name} · {item.model || (nativeProvider(item.provider) ? "Provider default" : "Choose model")}</small></span>
             {item.id === activeId && <span className="active-mark" aria-label="Default connection"><Check size={13} /></span>}
           </button>;
@@ -216,7 +216,7 @@ export function ModelsPanel({ workspace, keys, save, activate, remove, api, reco
         {!draft.id && <div className="model-draft-label">New connection</div>}
       </div>
       <form className="panel config-panel" onSubmit={event => { event.preventDefault(); if (!busy) persist(false); }}>
-        <div className="panel-title"><span className={"provider-mark " + provider.color}><ModelLogo provider={provider.id} model={draft.model} size={25} /></span><div><h2>{draft.id === defaultConnection ? "Base configuration" : draft.title || "New model connection"}</h2><p>{provider.detail}</p></div></div>
+        <div className="panel-title"><span className={"provider-mark " + provider.color}><ModelLogo provider={provider.id} model={draft.model} connectionName={draft.title} size={25} /></span><div><h2>{draft.id === defaultConnection ? "Base configuration" : draft.title || "New model connection"}</h2><p>{provider.detail}</p></div></div>
         {draft.id !== defaultConnection && <label>Connection name<input maxLength={60} value={draft.title || ""} onChange={event => setDraft({ ...draft, title: event.target.value })} placeholder="e.g. Local Qwen" /></label>}
         <ModelPicker label="Provider" options={providerOptions} value={draft.provider} disabled={busy} choose={id => {
           if (id === draft.provider) return;
@@ -253,7 +253,7 @@ export function ModelsPanel({ workspace, keys, save, activate, remove, api, reco
           {expiresAt > 0 && <p className="field-note">Access token expires at {new Date(expiresAt).toLocaleTimeString()}.</p>}
           {draft.auth !== "oauth" ? <label>API key {!claude && <span className="optional">Optional for local providers</span>}<input required={claude} type="password" autoComplete="off" value={key} onChange={event => { keyEdited.current = true; setKey(event.target.value); }} placeholder="Enter API key" /></label>
             : <button className="text-btn" type="button" disabled={busy} onClick={() => { keyEdited.current = true; setDraft({ ...draft, auth: undefined }); setKey(""); setExpiresAt(0); }}>Use an API key instead</button>}
-          <label>{draft.provider === "azure" ? "Deployment name" : "Model ID"}<input required value={draft.model} onChange={event => setDraft({ ...draft, model: event.target.value })} placeholder="Type an ID or discover models" /></label>
+          <label>{draft.provider === "azure" ? "Deployment name" : "Default model"} <span className="optional">Optional with a connected account</span><input maxLength={240} value={draft.model} onChange={event => setDraft({ ...draft, model: event.target.value })} placeholder="Choose here or in chat" /></label>
           {models.length > 0 && <ModelPicker label="Discovered models" options={discovered} value={draft.model} emptyLabel="Choose a model" disabled={busy} choose={model => setDraft({ ...draft, model })} />}
           <p className="field-note">{savedRouter ? "The authorized key is encrypted in your Windows profile." : draft.auth === "oauth" ? "Account authorization is managed by the provider." : localKeys ? "API keys are encrypted with your Windows account when saved. They are restored on this device after restarting." : "Manual keys stay in this browser session. Save encrypted keys from GemBot on your Windows computer."}</p>
         </>}

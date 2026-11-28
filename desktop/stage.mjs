@@ -25,5 +25,6 @@ if (brokerUrl) {
 await mkdir(path.join(dist, "standalone", dist), { recursive: true });
 await cp(path.join(dist, "static"), path.join(dist, "standalone", dist, "static"), { recursive: true, force: true });
 if (existsSync("public")) await cp("public", path.join(dist, "standalone/public"), { recursive: true, force: true });
+await cp("skills", path.join(dist, "standalone", "skills"), { recursive: true, force: true });
 if (googleClient) await writeFile(googleClientTarget, JSON.stringify(googleClient), { mode: 0o600 });
 else await rm(googleClientTarget, { force: true });

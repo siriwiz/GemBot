@@ -384,3 +384,9 @@ button.agent-mention:hover { background: color-mix(in srgb, var(--mention-fill) 
 @media (max-width: 620px) {
   .agent-chat-directory .collection-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.skill-folder-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; padding:12px; margin-bottom:10px; }
+.skill-folder-form label { display:grid; flex:1 1 260px; gap:6px; font-size:12px; }
+.skill-folder-form input { min-width:0; padding:8px 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--ink); }
+.skill-folders { margin-bottom:10px; }
+.skill-folders .library-row p { overflow-wrap:anywhere; }

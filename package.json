@@ -1,6 +1,6 @@
 {
   "name": "prism-agent-studio",
-  "version": "3.9.39",
+  "version": "3.9.45",
   "private": true,
   "description": "Personal workspace for AI agents, models and tools",
   "author": "Prism Studio",
@@ -32,6 +32,7 @@
     "exceljs": "^3.4.0",
     "highlight.js": "11.12.0",
     "ipaddr.js": "2.5.0",
+    "js-yaml": "4.3.2",
     "katex": "^0.19.1",
     "lucide-react": "^0.577.0",
     "mammoth": "1.13.0",

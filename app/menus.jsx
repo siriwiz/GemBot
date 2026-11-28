@@ -1,22 +1,22 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
-export function MenuItem({ children, selected, onClick, danger, disabled }) {
+export function MenuItem({ children, selected, onClick, danger, disabled, keepOpen }) {
   return <button type="button" role={selected === undefined ? "menuitem" : "menuitemradio"}
-    aria-checked={selected} tabIndex={-1} data-menu-item="" disabled={disabled}
+    aria-checked={selected} tabIndex={-1} data-menu-item="" data-keep-open={keepOpen || undefined} disabled={disabled}
     className={danger ? "menu-item-danger" : ""} onClick={onClick}>
     {children}{selected && <Check size={14} className="menu-selection" />}
   </button>;
 }
 
-export function ActionMenu({ label, trigger, children, placement = "below", align = "start", caret = false, className = "", disabled = false, onOpenChange }) {
+export function ActionMenu({ label, trigger, children, placement = "below", align = "start", caret = false, className = "", disabled = false, onOpenChange, panelClassName = "" }) {
   const id = useId();
   const anchor = useRef(null);
   const panel = useRef(null);
   const [open, setOpen] = useState(false);
   const getItems = () => Array.from(panel.current?.querySelectorAll("[data-menu-item]:not(:disabled)") || []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     function place() {
       if (!anchor.current || !panel.current) return;
@@ -46,18 +46,22 @@ export function ActionMenu({ label, trigger, children, placement = "below", alig
     function followScroll(event) {
       if (!(event.target instanceof Node) || !panel.current?.contains(event.target)) place();
     }
+    const observer = panelClassName ? new ResizeObserver(place) : null;
+    if (observer && panel.current) observer.observe(panel.current);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", followScroll, true);
     window.visualViewport?.addEventListener("resize", place);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", followScroll, true);
       window.visualViewport?.removeEventListener("resize", place);
     };
-  }, [open, placement, align]);
+  }, [open, placement, align, panelClassName]);
 
   function navigate(event) {
     const items = getItems();
+    if (event.target instanceof HTMLInputElement && ["Home", "End"].includes(event.key)) return;
     const index = items.indexOf(document.activeElement);
     const next = {
       ArrowDown: (index + 1) % items.length,
@@ -90,7 +94,7 @@ export function ActionMenu({ label, trigger, children, placement = "below", alig
       }}>
       {trigger}{caret && <ChevronDown size={13} className="menu-caret" />}
     </button>
-    <div ref={panel} id={id} className="menu-popup" role="menu" aria-label={label} popover="auto"
+    <div ref={panel} id={id} className={"menu-popup " + panelClassName} role="menu" aria-label={label} popover="auto"
       onToggle={event => {
         const next = event.newState === "open";
         if (!next) delete event.currentTarget.dataset.positioned;
@@ -99,7 +103,11 @@ export function ActionMenu({ label, trigger, children, placement = "below", alig
       }}
       onKeyDown={navigate}
       onClick={event => {
-        if (event.target.closest("[data-menu-item]")) panel.current?.hidePopover();
+        const item = event.target.closest("[data-menu-item]");
+        if (item && !item.dataset.keepOpen) {
+          panel.current?.hidePopover();
+          if (panelClassName) anchor.current?.focus();
+        }
       }}>
       {children}
     </div>

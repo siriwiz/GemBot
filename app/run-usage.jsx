@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowUpRight, ChevronDown, CircleGauge, Cpu } from "lucide-react";
+import { Activity, ArrowUpRight, ChevronDown, CircleGauge } from "lucide-react";
 import { AntigravityUsage } from "./antigravity-usage";
-import { ModelLogo } from "./model-logo";
 import { ActionMenu, MenuItem } from "./menus";
 import { compactNumber, fullNumber, money, totals } from "../lib/report-data";
 import { PixelLoader } from "./agent-activity";
 import { activityLabel } from "../lib/activity-phase.mjs";
-import { defaultConnection, openRouterUrl } from "../lib/model-connections";
+import { openRouterUrl } from "../lib/model-connections";
 
 const phaseLabels = { waiting: "Waiting for model", thinking: "Thinking", finalizing: "Finishing answer", answering: "Responding", tools: "Using tools", approval: "Awaiting approval", learning: "Updating memory" };
 
@@ -72,16 +71,5 @@ export function UsageIndicator({ usage, config, api, open, compact = false }) {
       {canRead && <div><span>OpenRouter key</span>{error ? <small>Provider usage unavailable</small> : balance ? <><strong>{money(balance.usage_daily)} spent today</strong>{balance.limit_remaining != null && <small>{money(balance.limit_remaining)} remaining on this key</small>}</> : <small>Fetching provider usage…</small>}</div>}
     </div>
     <MenuItem onClick={open}><Activity size={15} /> Open Reports <ArrowUpRight size={13} /></MenuItem>
-  </ActionMenu>;
-}
-
-export function ModelMenu({ workspace, current, selection, choose, manage, disabled, placement = "above" }) {
-  const followsDefault = selection == null;
-  const model = current.title || current.model || "Model";
-  return <ActionMenu label="Choose a chat model" placement={placement} caret disabled={disabled} className="model-option model-menu" trigger={<><ModelLogo provider={current.provider} model={current.model} size={15} /><span>{followsDefault ? "Auto · " + model : model}</span></>}>
-    <MenuItem selected={followsDefault} onClick={() => choose(undefined)}>Use agent or workspace default</MenuItem>
-    <MenuItem selected={selection === defaultConnection} onClick={() => choose(defaultConnection)}><ModelLogo provider={workspace.config.provider} model={workspace.config.model} /> Base configuration</MenuItem>
-    {workspace.modelConnections.map(item => <MenuItem key={item.id} selected={selection === item.id} onClick={() => choose(item.id)}><ModelLogo provider={item.provider} model={item.model} /><span className="menu-agent-label"><strong>{item.title}</strong><small>{item.model} · {item.provider}</small></span></MenuItem>)}
-    <MenuItem onClick={manage}><Cpu size={15} /> Manage models</MenuItem>
   </ActionMenu>;
 }

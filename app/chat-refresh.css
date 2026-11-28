@@ -114,3 +114,24 @@ button.chat-heading-identity { cursor:pointer; }
 /* The welcome header shares the existing New Chat backdrop. */
 .studio:is([data-theme="black"],[data-theme="dark"]) .conversation-shell:has(.new-chat-page) .conversation-header { background:var(--new-chat-bg,var(--bg)); }
 
+
+.composer-model-popover { width:min(330px,calc(100vw - 16px)); min-width:0; max-width:none; border-radius:13px; }
+.composer-model-summary { width:min(280px,calc(100vw - 16px)); padding:5px; }
+.composer-model-summary [data-menu-item] > strong { font-weight:600; }
+.composer-model-summary [data-menu-item] > svg,.composer-model-popover .composer-model-arrow { color:var(--muted); }
+.composer-model-value { min-width:0; margin-left:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
+.composer-model-arrow { margin-left:auto; }
+.composer-model-head { display:flex; align-items:center; gap:3px; margin-bottom:3px; }
+.composer-model-head [data-menu-item] { font-weight:600; }
+.composer-model-head [data-menu-item] > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.composer-model-head [data-menu-item]:nth-child(2) { flex:0 0 auto; width:auto; }
+.composer-model-search { display:flex; align-items:center; gap:7px; margin:4px; padding:0 8px; border:1px solid var(--control-border); border-radius:7px; background:var(--surface); color:var(--muted); }
+.composer-model-search input { width:100%; min-width:0; min-height:32px; border:0; background:transparent; color:var(--ink); font:inherit; font-size:12px; }
+.composer-model-search:focus-within { outline:1px solid var(--accent); }
+.composer-model-search input:focus { outline:none; }
+.composer-model-status { margin:0; padding:9px; font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
+.composer-model-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+.composer-model-provider { color:var(--muted); padding:3px 10px 5px; font-size:11px; font-weight:600; overflow-wrap:anywhere; }
+.composer-model-catalog { height:294px; }
+.composer-model-provider { display:flex; align-items:center; gap:7px; }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { BookOpen, Code2, Download, Eye, FileText, GitCompareArrows, History, LoaderCircle, Pin, Plus, Save, Sparkles, TextSelect, Trash2, Upload } from "lucide-react";
+import { BookOpen, Code2, Download, Eye, FileText, FolderPlus, GitCompareArrows, History, LoaderCircle, Pin, Plus, RefreshCw, Save, Sparkles, TextSelect, Trash2, Upload } from "lucide-react";
 import { chartMarkdown } from "../lib/chart-report.mjs";
 import { StudioCodeBlock } from "./report-artifact";
 import { memoryKind, memoryKinds } from "../lib/memory-learning.mjs";
@@ -14,13 +14,40 @@ import { DocumentSourceEditor, SvgPreview } from "./document-source";
 import { documentSyntax } from "../lib/code-highlight.mjs";
 import { skillMetadata, skillSlug } from "../lib/workspace-skills.mjs";
 
-export function LibraryPanel({ kind, items, chats, edit, remove, open, openChat }) {
+export function LibraryPanel({ kind, items, chats, edit, remove, open, openChat, skillFolders = [], syncSkillFolder, unlinkSkillFolder, api }) {
   const [query, setQuery] = useState("");
   const input = useRef(null);
+  const [folderEditor, setFolderEditor] = useState(false);
+  const [folderPath, setFolderPath] = useState("");
+  const [folderBusy, setFolderBusy] = useState(false);
+  const [folderStatus, setFolderStatus] = useState(null);
+
+  async function scanFolder(path, add, useDefault = false) {
+    setFolderBusy(true);
+    setFolderStatus(null);
+    try {
+      const { skills, skipped, limited } = await syncSkillFolder(path, { add, useDefault });
+      if (add) { setFolderEditor(false); setFolderPath(""); }
+      setFolderStatus({ text: skills.length + (skills.length === 1 ? " skill loaded." : " skills loaded.") +
+        (skipped.length ? " Skipped invalid SKILL.md files in " + skipped.slice(0, 5).join(", ") + "." : "") +
+        (limited ? " Only the first 150 matching folders were scanned." : "") });
+    } catch (error) { setFolderStatus({ text: error.message, error: true }); }
+    finally { setFolderBusy(false); }
+  }
+
+  async function browseFolder() {
+    setFolderBusy(true);
+    setFolderStatus(null);
+    try {
+      const selected = await api({ action: "local_work", operation: "choose_folder", folder: folderPath.trim() });
+      if (selected.root) setFolderPath(selected.root);
+    } catch (error) { setFolderStatus({ text: error.message, error: true }); }
+    finally { setFolderBusy(false); }
+  }
   const isCanvas = kind === "documents";
   const title = isCanvas ? "Canvas library" : "Skills";
   const itemName = isCanvas ? "document" : "skill";
-  const filtered = items.filter(item => [item.title, item.tags, item.content].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const filtered = items.filter(item => [item.title, item.tags, item.description, item.content].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
 
   async function importSkill(event) {
     const file = event.target.files[0];
@@ -33,17 +60,38 @@ export function LibraryPanel({ kind, items, chats, edit, remove, open, openChat 
   }
 
   return <section className="management advanced-page">
-    <PageHeading title={title} detail={isCanvas ? "Open documents and code saved from your rooms." : "Agents choose from enabled skills. Use /skill to pick one for a specific message."}
-      action={<div className="action-row">{kind === "skills" && <Button onClick={() => input.current?.click()}><Upload size={15} /> Import Markdown</Button>}<Button variant="primary" onClick={() => edit(null)}><Plus size={16} /> New {itemName}</Button></div>} />
+    <PageHeading title={title} detail={isCanvas ? "Open documents and code saved from your rooms." : "Agents can use skills from your linked project. Use /skill to pick one for a message."}
+      action={<div className="action-row">{kind === "skills" && <><Button disabled={folderBusy || skillFolders.filter(folder => !folder.isDefault).length >= 20} onClick={() => setFolderEditor(value => !value)}><FolderPlus size={15} /> Add skills folder</Button>
+        <Button onClick={() => input.current?.click()}><Upload size={15} /> Import Markdown</Button></>}<Button variant="primary" onClick={() => edit(null)}><Plus size={16} /> New {itemName}</Button></div>} />
     {kind === "skills" && <input hidden ref={input} type="file" accept=".md,.txt" onChange={importSkill} />}
+    {kind === "skills" && <>
+      {folderEditor && <form className="panel skill-folder-form" onSubmit={event => {
+        event.preventDefault();
+        if (folderPath.trim()) void scanFolder(folderPath.trim(), true);
+      }}>
+        <label>Skills folder<input value={folderPath} onChange={event => setFolderPath(event.target.value)} maxLength={1024}
+          placeholder="Full path to the folder containing your skills" required /></label>
+        <div className="action-row"><Button onClick={browseFolder} disabled={folderBusy}>Browse…</Button>
+          <Button type="submit" variant="primary" disabled={folderBusy}>{folderBusy ? "Working…" : "Link folder"}</Button></div>
+      </form>}
+      {!!skillFolders.length && <div className="panel library-list skill-folders" aria-label="Linked skills folders">
+        {skillFolders.map(folder => <article className="library-row" key={folder.id}>
+          <span className="library-icon"><FolderPlus size={17} /></span>
+          <div><strong>{folder.isDefault ? "GemBot skills folder" : folder.path.split(/[\\/]/).filter(Boolean).at(-1)}</strong><p title={folder.path}>{folder.path}</p></div>
+          <div className="action-row"><Button disabled={folderBusy} onClick={() => void scanFolder(folder.path, false, folder.isDefault)}><RefreshCw size={14} /> Refresh</Button>
+            {!folder.isDefault && <Button disabled={folderBusy} onClick={() => unlinkSkillFolder(folder.id)}>Unlink</Button>}</div>
+        </article>)}
+      </div>}
+      <Status message={folderStatus} />
+    </>}
     <div className="studio-filters"><input aria-label={"Search " + title.toLowerCase()} placeholder="Search…" value={query} onChange={event => setQuery(event.target.value)} />
     </div>
     <div className="panel library-list">
       {!filtered.length && <p className="empty-small">No {isCanvas ? "documents" : "skills"} found.</p>}
       {filtered.map(item => <article className="library-row" key={item.id}>
         <span className="library-icon">{isCanvas ? <FileText size={18} /> : <BookOpen size={18} />}</span>
-        <div><strong>{item.title}{item.pinned && <Pin size={12} />}</strong><p>{String(item.content || "").slice(0, 165) || "Empty document"}</p>
-          <small>{isCanvas ? item.language || "Markdown" : item.enabled ? "Enabled" : "Disabled"}{item.tags ? " · " + item.tags : ""}{item.updatedAt ? " · " + new Date(item.updatedAt).toLocaleDateString() : ""}</small>
+        <div><strong>{item.title}{item.pinned && <Pin size={12} />}</strong><p>{String(item.description || item.content || "").slice(0, 165) || "Empty document"}</p>
+          <small>{isCanvas ? item.language || "Markdown" : item.enabled ? "Enabled" : "Disabled"}{item.folderId ? " · Linked folder" : ""}{item.tags ? " · " + item.tags : ""}{item.updatedAt ? " · " + new Date(item.updatedAt).toLocaleDateString() : ""}</small>
           {!isCanvas && item.enabled && skillSlug(item.title) && <small><code>/skill {skillSlug(item.title)}</code></small>}
           {item.source?.chatId && chats.some(chat => chat.id === item.source.chatId) && <button className="text-btn" onClick={() => openChat(item.source.chatId)}>View source</button>}</div>
         <div className="action-row"><Button onClick={() => isCanvas ? open(item.id) : edit(item)}>{isCanvas ? "Open" : "Edit"}</Button>{isCanvas && <Button onClick={() => { if (window.confirm("Delete this Canvas document and its versions?")) remove(item.id); }}><Trash2 size={14} /></Button>}</div>
@@ -62,17 +110,18 @@ export function LibraryDialog({ kind, item, defaultScopeId, chats, agents, group
       event.preventDefault();
       if (draft.title.trim() && draft.content.trim() && (!isMemory || draft.scope === "workspace" || choices.some(item => item.id === draft.scopeId))) save({ ...draft, title: draft.title.trim(), content: draft.content.trim() });
     }}>
-      <label>Title<input required autoFocus maxLength={100} value={draft.title} onChange={event => patch({ title: event.target.value })} /></label>
-      <label>{isMemory ? "Markdown" : "Content"}<textarea required rows={isMemory ? 12 : 8} maxLength={isMemory ? 12000 : 50000} value={draft.content} onChange={event => patch({ content: event.target.value })} /></label>
+      <label>Title<input required autoFocus readOnly={Boolean(item?.folderId)} maxLength={100} value={draft.title} onChange={event => patch({ title: event.target.value })} /></label>
+      <label>{isMemory ? "Markdown" : "Content"}<textarea required readOnly={Boolean(item?.folderId)} rows={isMemory ? 12 : 8} maxLength={isMemory ? 12000 : 50000} value={draft.content} onChange={event => patch({ content: event.target.value })} /></label>
+      {item?.folderId && <p className="field-note">Edit SKILL.md in its folder, then refresh the linked folder to apply changes.</p>}
       {isMemory && <p className="field-note">Use [[Note title]] to link another memory.</p>}
-      <label>Tags<input value={draft.tags || ""} maxLength={160} placeholder="API, testing, release" onChange={event => patch({ tags: event.target.value })} /></label>
+      <label>Tags<input readOnly={Boolean(item?.folderId)} value={draft.tags || ""} maxLength={160} placeholder="API, testing, release" onChange={event => patch({ tags: event.target.value })} /></label>
       {isMemory ? <div className="form-columns">
         <label>Type<select value={memoryKind(draft)} onChange={event => patch({ kind: event.target.value })}>{Object.entries(memoryKinds).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
         <label>Scope<select value={draft.scope} onChange={event => patch({ scope: event.target.value, scopeId: "" })}><option value="workspace">Workspace</option><option value="group">Category</option><option value="room">Room</option><option value="agent">Agent</option></select></label>
         {draft.scope !== "workspace" && <label>{draft.scope === "group" ? "Category" : draft.scope === "room" ? "Room" : "Agent"}<select required value={draft.scopeId} onChange={event => patch({ scopeId: event.target.value })}><option value="">Choose…</option>{choices.map(row => <option key={row.id} value={row.id}>{row.title || row.name}</option>)}</select></label>}
       </div> : <label className="check-row"><input type="checkbox" checked={draft.enabled} onChange={event => patch({ enabled: event.target.checked })} /> Enabled</label>}
       {isMemory && <label className="check-row"><input type="checkbox" checked={Boolean(draft.pinned)} onChange={event => patch({ pinned: event.target.checked })} /> Always consider this memory within its scope</label>}
-      <div className="dialog-actions">{item?.id && <Button variant="danger" onClick={() => remove(item.id)}><Trash2 size={15} /> Delete</Button>}<div className="push" /><Button onClick={close}>Cancel</Button><Button type="submit" variant="primary"><Save size={15} /> Save</Button></div>
+      <div className="dialog-actions">{item?.id && !item.folderId && <Button variant="danger" onClick={() => remove(item.id)}><Trash2 size={15} /> Delete</Button>}<div className="push" /><Button onClick={close}>Cancel</Button><Button type="submit" variant="primary"><Save size={15} /> Save</Button></div>
     </form>
   </Dialog>;
 }

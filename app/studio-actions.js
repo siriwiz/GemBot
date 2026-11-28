@@ -9,13 +9,13 @@ import { chatDocuments, chatReviewKind } from "../lib/chat-review.mjs";
 import { projectReviewRequest } from "../lib/project-handoff.mjs";
 import { streamCompletion } from "../lib/pipeline";
 import { chartReportDocument } from "../lib/chart-report.mjs";
-import { modelFor } from "../lib/model-connections";
+import { conversationEffort, modelFor } from "../lib/model-connections";
 import { canvasSource } from "../lib/canvas-format";
 import { conversationSection } from "../lib/conversations.mjs";
 import { matchLocalTask } from "../lib/local-task-context.mjs";
 import { containsMemorySecret, learningMessages, parseLearning, learnFromReply, shouldLearn } from "../lib/memory-learning.mjs";
 
-export function createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, modelChoice, abortRef, api, requestApproval, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId, setDialog, flash }) {
+export function createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, chatModelDraft, abortRef, api, requestApproval, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId, setDialog, flash }) {
   function updateRoom(id, update) {
     setWorkspace(previous => ({ ...previous, chats: previous.chats.map(item => item.id === id ? conversationWorkspace({ ...item, ...update }) : item) }));
   }
@@ -89,7 +89,7 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
       messages.push({ role: "user", content: prompt });
       await streamCompletion({
         api, signal: combined,
-        body: { action: "chat", config, reasoningEffort: selected.thinking || workspace.thinking, messages },
+        body: { action: "chat", config, reasoningEffort: conversationEffort(workspace, room, selected, config), messages },
         onPacket(packet) { if (packet.type === "text") { text += packet.text; setRunning(current => current?.phase === "waiting" ? { ...current, phase: "answering" } : current); } },
         onAttempt(usage, elapsedMs) {
           if (config.provider !== "demo") recordUsage({ ...usage, id: crypto.randomUUID(), elapsedMs }, room, selected, config);
@@ -123,7 +123,13 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
 
   function runner(room, agent) {
     const { key, ...config } = modelFor(workspace, room, agent, keys);
-    return { agent, config, thinking: agent.thinking || workspace.thinking };
+    return { agent, config, thinking: conversationEffort(workspace, room, agent, config) };
+  }
+
+  function roomForAgent(room, member) {
+    return member.id !== room.agentId && member.modelConnectionId
+      ? { ...room, modelConnectionId: undefined, modelOverride: undefined, modelEffort: undefined, modelCapability: undefined }
+      : room;
   }
 
   function runResources(room, selected, prompt, stepPrompts = []) {
@@ -136,14 +142,14 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
     return {
       memories: [...chosen.values()].map(note => ({ ...note, content: safeTextSlice(note.content, 0, 2400) })),
       skills: [...new Map([...explicit, ...preferred, ...enabled].map(skill => [skill.id, skill])).values()].slice(0, 40)
-        .map(skill => ({ ...skill, content: safeTextSlice(skill.content, 0, 5000) })),
+        .map(skill => ({ ...skill, content: safeTextSlice(skill.content, 0, skill.folderId ? 24000 : 5000) })),
     };
   }
 
   function roomAgents(room, assigned = []) {
     const stored = workspace.chats.find(item => item.id === room.id);
     const participants = new Set([...(room.direct || room.kind === "chat" ? agents.map(item => item.id) : []), room.agentId, ...(stored?.memberAgentIds || stored?.messages.filter(message => message.role === "assistant").map(message => message.agentId) || []), ...assigned]);
-    return agents.filter(item => participants.has(item.id)).map(item => runner(item.modelConnectionId ? { ...room, modelConnectionId: undefined } : room, item)).filter(member => member.config.provider !== "demo");
+    return agents.filter(item => participants.has(item.id)).map(item => runner(roomForAgent(room, item), item)).filter(member => member.config.provider !== "demo");
   }
 
   async function followTask(task, message) {
@@ -174,7 +180,8 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
     if (abortRef.current || runCenter.active || (!retry && !draft.trim() && !files.length)) return;
     if (retry && chat?.messages.at(-1)?.role !== "assistant") return;
     const request = skillRequest(retry ? chat.messages.findLast(message => message.role === "user")?.content : draft);
-    if (request && !requestedSkill(workspace.skills, request)) {
+    const hasProjectSkills = request?.slug && chat?.mode === "local" && chat.projectFolder;
+    if (request && !hasProjectSkills && !requestedSkill(workspace.skills, request)) {
       flash(request.slug ? "Skill unavailable: " + request.slug + ". Check Settings → Skills." : "Enter /skill followed by a skill name from Settings → Skills.");
       return;
     }
@@ -229,16 +236,17 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
     const id = chat?.id || crypto.randomUUID();
     const prompt = draft.trim() || (files.some(file => file.image) ? "Describe the attached image." : "");
     const history = retry ? chat.messages.slice(0, -1) : [...(chat?.messages || []), { id: crypto.randomUUID(), role: "user", content: prompt, files, at: Date.now() }];
-    const room = conversationWorkspace({ ...(chat || { kind: "chat", modelConnectionId: modelChoice }), id, agentId: chat?.agentId || agent.id, mode: chat?.mode || "chat", title: chat?.title || prompt.replace(/\s+/g, " ").slice(0, 58) || files[0]?.name || "New chat", messages: history });
+    const room = conversationWorkspace({ ...(chat || { kind: "chat", ...chatModelDraft }), id, agentId: chat?.agentId || agent.id, mode: chat?.mode || "chat", title: chat?.title || prompt.replace(/\s+/g, " ").slice(0, 58) || files[0]?.name || "New chat", messages: history });
     const lastUser = history.findLast(message => message.role === "user");
     const previousAgent = retry && agents.find(item => item.id === chat.messages.at(-1).agentId);
     const addressed = mentionedAgents(lastUser?.content || "", agents, agent);
     const responders = room.direct ? [agent] : retry ? [previousAgent || agent] : addressed;
     const participants = conversationSection(room, workspace.chats) === "rooms" && addressed.length > 1 ? addressed : [];
     const reviewsChat = item => chatReviewKind(roomAgentAssignment(lastUser.content, item, participants)?.prompt ?? lastUser.content, history);
-    if (room.mode !== "pentest" && runner(room, responders[0]).config.provider !== "demo") {
-      const selected = responders[0];
-      const config = runner(room, selected).config;
+    const lead = runner(roomForAgent(room, responders[0]), responders[0]);
+    if (room.mode !== "pentest" && lead.config.provider !== "demo") {
+      const selected = lead.agent;
+      const { config } = lead;
       const task = matchLocalTask(room, history, workspace.chats);
       const handoffAuthors = responders.some(item => projectReviewRequest(roomAgentAssignment(lastUser.content, item, participants)?.prompt ?? lastUser.content))
         ? agents.map(({ id, name, handle }) => ({ id, name, handle }))
@@ -247,7 +255,7 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
       const carryFiles = new Set(task?.prior.filter(message => message.files?.length).slice(-1) || []);
       const prior = history.slice(0, -1);
       const pinned = prior.filter(item => room.pins?.includes(item.id)).slice(-4);
-      const expanded = responders.some(item => contextProfile(runner(item.modelConnectionId ? { ...room, modelConnectionId: undefined } : room, item).config).expanded);
+      const expanded = responders.some(item => contextProfile(runner(roomForAgent(room, item), item).config).expanded);
       const recent = prior.slice(expanded ? -151 : -119);
       const compact = [...pinned.filter(item => !recent.includes(item)), ...recent, history.at(-1)].map((item, index, rows) => {
         const { files, thought, thoughtSegments, events, missionRun, missionReply, taskInspection, ...message } = item;
@@ -265,8 +273,8 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
         await runCenter.act("start", {
           id: requestId, room: roomInfo, roomSection: conversationSection(room, workspace.chats), agent: selected, config, keys, connectorKeys,
           roomAgents: roomAgents(room, responders.map(item => item.id)),
-          responders: responders.map(item => runner(item.modelConnectionId ? { ...room, modelConnectionId: undefined } : room, item)), participants: participants.map(({ id, name, handle }) => ({ id, name, handle })),
-          history: expanded ? limitHistoryPayload(compact) : compact, chatArtifacts, handoffAuthors, thinking: selected.thinking || workspace.thinking, builtins: workspace.builtins,
+          responders: responders.map(item => runner(roomForAgent(room, item), item)), participants: participants.map(({ id, name, handle }) => ({ id, name, handle })),
+          history: expanded ? limitHistoryPayload(compact) : compact, chatArtifacts, handoffAuthors, thinking: lead.thinking, builtins: workspace.builtins,
           connectors: workspace.connectors, ...runResources(room, responders, lastUser.content),
           memoryLearning: workspace.memoryLearning, retry,
         });
@@ -298,7 +306,7 @@ export function createStudioActions({ runCenter, workspace, chat, agent, agents,
         const result = await generateAgent({
           answerId, agent: selected, room, history: currentHistory, config, participants,
           chatArtifacts: reviewsChat(selected) ? chatDocuments(currentHistory, [...workspace.documents, ...producedDocuments], room.id) : [],
-          thinking: selected.thinking || workspace.thinking, builtins: workspace.builtins,
+          thinking: conversationEffort(workspace, room, selected, config), builtins: workspace.builtins,
           connectors: workspace.connectors, connectorKeys, memories: workspace.memories, skills: workspace.skills,
           api, signal: controller.signal, approval: requestApproval, recordUsage,
           phase: phase => setRunning(current => current && current.phase !== phase ? { ...current, phase } : current),

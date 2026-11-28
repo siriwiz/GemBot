@@ -168,6 +168,13 @@ The scheduler groups eligible independent operations into **parallel waves**. St
 
 GemBot records tool outcomes, artifacts and, where available, verification evidence. Run Center distinguishes verified work from completed, interrupted and unverified work. Agent memory and Markdown skills can be retrieved within scope. Optional memory learning applies a gate before retaining a lesson or preference.
 
+## Project skills
+
+Put a skill at `skills/<skill-name>/SKILL.md` in the folder you select under the chat composer. Use YAML frontmatter with a `name` matching the folder and a `description` that tells agents when to use the skill. Agents with Local Work access discover project skills automatically. A project skill takes priority when its name matches a workspace skill. You can also call one directly with `/skill <skill-name>`.
+
+GemBot includes [Build verification](skills/build-verify/SKILL.md). To reuse skills from another folder, go to **Settings → Skills → Add skills folder**.
+
+
 ## Technical map
 
 | Layer | Implementation |
