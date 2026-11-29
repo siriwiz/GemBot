@@ -19,8 +19,18 @@ test("project tools use scoped files, diagnostics and reviewed deletion", async 
   const action = (operation,tool,args={},extra={}) => localProjectAction({operation,grant,tool,args,...extra},signal);
   t.after(() => action("close"));
   await writeFile(path.join(root,"a.js"),"export class A { run(){} }");
+  assert.deepEqual((await action("read","search_files",{path:"a.js",query:"export class"})).matches.map(hit => [hit.path, hit.line]), [["a.js", 1]]);
+  await writeFile(path.join(root,"evidence.json"),JSON.stringify({ count: 42, padding: "x".repeat(35000) }));
+  const ptc = await action("read","run_tool_script",{code:"return (await tools.readJson('evidence.json')).count;"});
+  assert.equal(ptc.result,42);
   assert.deepEqual((await action("read","code_outline",{path:"a.js"})).symbols.map(s=>s.name),["A","A.run"]);
   assert.deepEqual((await action("read","check_diagnostics",{paths:["a.js"]})).diagnostics,[]);
+  await writeFile(path.join(root,"sample.ts"),"export const x: number = 'text';");
+  const wrapped = await action("read", "run_tool_script", { code:
+    "const outline = await tools.codeOutline({path:'sample.ts'}); const report = await tools.checkDiagnostics({paths:['sample.ts']}); return {symbols:outline.symbols, diagnostics:report.diagnostics};" });
+  assert.deepEqual(wrapped.result.symbols.map(symbol => symbol.name), ["x"]);
+  assert.match(wrapped.result.diagnostics[0].message, /not assignable/);
+  await assert.rejects(action("read", "run_tool_script", {code:"return tools.checkDiagnostics({path:'sample.ts'});"}), /array of relative file paths/);
   const create = await action("prepare","create_file",{path:"bad.ts",content:"export const x:number = 'text';"});
   await action("apply","create_file",{},{ticket:create.ticket});
   assert.equal((await action("read","check_diagnostics")).diagnostics[0].file,"bad.ts");
@@ -68,6 +78,23 @@ test("local stdio discovery and invocation use the registered server", async t =
   const signal=AbortSignal.timeout(10000);
   assert.equal((await stdioRequest("fixture","tools/list",{},signal)).tools[0].name,"hello");
   assert.equal((await stdioRequest("fixture","tools/call",{name:"hello",arguments:{}},signal)).content[0].text,"hello");
+});
+
+test("Browser Work can test a standalone HTML file without starting a server", { skip:process.platform!=="win32" }, async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "gem-html-preview-"));
+  t.after(() => rm(root,{recursive:true,force:true}));
+  const signal = AbortSignal.timeout(20000);
+  const { grant } = await localProjectAction({operation:"open",folder:root,access:"terminal"},signal);
+  t.after(() => localProjectAction({operation:"close",grant},signal));
+  await writeFile(path.join(root,"index.html"),'<button id="toggle" onclick="this.textContent=&quot;Paused&quot;">Playing</button>');
+  const tool = "inspect_preview";
+  const args = { path:"index.html",steps:[{action:"click",selector:"#toggle"},{action:"expect_text",selector:"#toggle",value:"Paused"}] };
+  await assert.rejects(localProjectAction({operation:"prepare",grant,tool,args:{...args,steps:Array(14).fill(args.steps[0])}},signal), /at most 12/);
+  const {ticket} = await localProjectAction({operation:"prepare",grant,tool,args},signal);
+  const result = await localProjectAction({operation:"apply",grant,tool,ticket},signal);
+  assert.equal(result.path,"index.html");
+  assert.equal(result.steps.length,2);
+  assert.deepEqual(result.logs,[]);
 });
 
 test("hover reveals tooltip and changes viewport pixels", {skip:process.platform!=="win32"}, async t => {

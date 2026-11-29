@@ -1,11 +1,36 @@
-/* Inline workspace surfaces share the main frame, below its existing header. */
 .workspace-body { flex:1;display:flex;min-width:0;min-height:0;overflow:hidden; }
 .workspace-body>.conversation-body,.workspace-body>.management-scroll { flex:1;min-width:0;min-height:0; }
-.studio[data-theme] .workspace-body>.document-preview-dock { position:relative;inset:auto;z-index:6;flex:0 0 min(var(--dock-width,640px),calc(100% - 400px));width:min(var(--dock-width,640px),calc(100% - 400px));min-width:0;max-width:calc(100% - 400px);height:100%;border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:none;background:var(--bg); }
-.studio[data-theme] .workspace-body>.document-preview-dock.dock-expanded { flex-basis:calc(100% - 400px);width:calc(100% - 400px); }
-.workspace-body>.document-preview-dock .dock-top { flex-basis:64px;min-height:64px;padding-inline:16px; }
-.workspace-body>.document-preview-dock .dock-resize { left:0;width:8px; }
-.workspace-body>.document-preview-dock .canvas-workspace { padding:14px; }
+
+.studio[data-theme] .main.main-with-preview {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  container-type: inline-size;
+}
+.main-with-preview > .workspace-topbar { grid-area: 1 / 1; min-width: 0; }
+.main-with-preview > .storage-error { grid-area: 2 / 1; }
+.main-with-preview > .workspace-body { grid-area: 3 / 1; }
+.studio[data-theme] .main > .document-preview-dock[hidden] { display: none; }
+.studio[data-theme] .main-with-preview > .document-preview-dock {
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 2 / -1 / 3;
+  width: min(var(--dock-width, 640px), max(320px, calc(100cqw - 400px)));
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg);
+}
+.studio[data-theme] .main-with-preview > .document-preview-dock.dock-expanded {
+  width: max(320px, calc(100cqw - 400px));
+}
+.main-with-preview .dock-resize { left: 0; width: 8px; }
+.main-with-preview .canvas-workspace { padding: 14px; }
+.main-with-preview .composer-footer { flex-wrap: wrap; gap: 6px; }
 /* The memory list pages through its available height instead of nesting scrollbars. */
 .studio .main-manage .memory-index>header { flex-shrink:0; }
 .studio .main-manage .memory-index-scroll { flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:6px; }
@@ -19,15 +44,20 @@
 .sidebar-rail-button:hover,.sidebar-rail-button.current { color:var(--ink);background:var(--surface-2); }.sidebar-rail-button.current { color:var(--accent); }.sidebar-rail-button:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
 .sidebar-rail-button:disabled { opacity:.4; }.sidebar-rail-nav,.sidebar-rail-conversations,.sidebar-rail-footer { display:flex;flex-direction:column;gap:5px;align-items:center; }.sidebar-rail-conversations { border-top:1px solid var(--border);padding-top:8px;margin-top:3px; }.sidebar-rail-footer { margin-top:auto; }.sidebar-rail-footer .user-avatar { width:30px;height:30px; }.rail-new-chat { background:var(--surface-2);color:var(--ink);margin-bottom:7px; }
 @media(max-height:700px) and (min-width:721px){.studio[data-theme] .sidebar-compact{padding-block:8px;gap:2px;}.sidebar-rail-button{height:34px;flex-basis:34px;}.sidebar-rail-nav,.sidebar-rail-conversations,.sidebar-rail-footer{gap:2px;}.rail-new-chat{margin-bottom:2px;}}
-@media(max-width:1100px){
- .workspace-body:has(>.document-preview-dock){flex-direction:column;}
- .workspace-body:has(>.document-preview-dock)>.conversation-body,.workspace-body:has(>.document-preview-dock)>.management-scroll{flex:1 1 0;min-height:160px;}
- .studio[data-theme] .workspace-body>.document-preview-dock,.studio[data-theme] .workspace-body>.document-preview-dock.dock-expanded{flex:0 0 52%;width:100%;max-width:100%;height:auto;border-left:0;border-top:1px solid var(--border);}
- .workspace-body>.document-preview-dock .dock-resize{display:none;}
+@media (max-width: 1100px) {
+  .studio[data-theme] .main.main-with-preview {
+    grid-template: auto auto minmax(0, 1fr) minmax(0, 52%) / minmax(0, 1fr);
+  }
+  .studio[data-theme] .main-with-preview > .document-preview-dock {
+    grid-area: 4 / 1;
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .main-with-preview .document-preview-dock .dock-top { flex-basis: 45px; }
+  .main-with-preview .document-preview-dock :is(.dock-resize, .dock-expand) { display: none; }
 }
-@media(max-width:700px){.studio .main-manage .memory-library .memory-index{height:180px;max-height:180px;}.memory-index-pagination{flex-basis:34px;}.workspace-body>.document-preview-dock .canvas-assist{max-height:120px;overflow:auto;}}
-
-.workspace-body:has(>.document-preview-dock) .composer-footer { flex-wrap:wrap;gap:6px; }
+@media(max-width:700px){.studio .main-manage .memory-library .memory-index{height:180px;max-height:180px;}.memory-index-pagination{flex-basis:34px;}}
 
 /* Keep the toggle fixed first, with complete room/agent shortcuts below. */
 .sidebar-top-toggle { flex:0 0 26px;display:flex;align-items:center;margin-bottom:5px; }

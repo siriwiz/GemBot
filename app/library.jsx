@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { BookOpen, Code2, Download, Eye, FileText, FolderPlus, GitCompareArrows, History, LoaderCircle, Pin, Plus, RefreshCw, Save, Sparkles, TextSelect, Trash2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, Code2, Download, Eye, FileText, FolderPlus, GitCompareArrows, History, Pin, Plus, RefreshCw, Save, Trash2, Upload } from "lucide-react";
 import { chartMarkdown } from "../lib/chart-report.mjs";
 import { StudioCodeBlock } from "./report-artifact";
 import { memoryKind, memoryKinds } from "../lib/memory-learning.mjs";
@@ -126,21 +126,16 @@ export function LibraryDialog({ kind, item, defaultScopeId, chats, agents, group
   </Dialog>;
 }
 
-export function CanvasPanel({ document, onDirty, save, propose, remember }) {
+export function CanvasPanel({ document, onDirty, save, remember }) {
   const [draft, setDraft] = useState(document.content || "");
   const [title, setTitle] = useState(document.title);
   const [language, setLanguage] = useState(document.language || "markdown");
   const [tab, setTab] = useState("preview");
-  const [instruction, setInstruction] = useState("");
-  const [proposal, setProposal] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(null);
   const editor = useRef(null);
   const [comparison, setComparison] = useState(null);
   const [range, setRange] = useState(null);
-  const promptId = useId();
   const dirty = draft !== document.content || title !== document.title || language !== document.language;
-  useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
+  useEffect(() => { onDirty(document.id, dirty); }, [document.id, dirty, onDirty]);
   const contentArea = useRef(null);
   useEffect(() => { if (contentArea.current) contentArea.current.scrollTop = 0; }, [tab]);
 
@@ -151,37 +146,17 @@ export function CanvasPanel({ document, onDirty, save, propose, remember }) {
     return { start: input.selectionStart, end: input.selectionEnd };
   }
 
-  function commit(content = draft) {
-    if (!title.trim()) { setNotice({ text: "A title is required.", error: true }); return; }
-    if (content === document.content && title === document.title && language === document.language) return;
-    save({ ...document, title: title.trim(), content, language, updatedAt: Date.now(), versions: [
+  function commit() {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return;
+    setTitle(cleanTitle);
+    if (draft === document.content && cleanTitle === document.title && language === document.language) return;
+    save({ ...document, title: cleanTitle, content: draft, language, updatedAt: Date.now(), versions: [
       { title: document.title, language: document.language, content: document.content, at: document.updatedAt }, ...(document.versions || []),
     ].slice(0, 20) });
-    setNotice({ text: "Version saved." });
   }
 
-  async function requestEdit(event) {
-    event.preventDefault();
-    if (!instruction.trim() || busy) return;
-    const { start, end } = selection();
-    const before = draft.slice(start, end);
-    setBusy(true);
-    setNotice(null);
-    setProposal(null);
-    try {
-      const after = await propose({ instruction: instruction.trim(), selection: before, language, title, chatId: document.chatId });
-      setProposal({ start, end, after, base: draft, language });
-      setComparison(null);
-      setTab("changes");
-    } catch (error) { setNotice({ text: error.message, error: true }); }
-    finally { setBusy(false); }
-  }
-
-  const proposedText = proposal && proposal.base.slice(0, proposal.start) + proposal.after + proposal.base.slice(proposal.end);
-  const stale = proposal && (draft !== proposal.base || language !== proposal.language);
-  const activeProposal = comparison ? null : proposal;
-  const changeBefore = activeProposal?.base ?? comparison?.content ?? document.content ?? "";
-  const changeAfter = activeProposal ? proposedText : draft;
+  const changeBefore = comparison?.content ?? document.content ?? "";
   const syntax = documentSyntax(document.source?.path || title, language);
 
   return <>
@@ -189,11 +164,11 @@ export function CanvasPanel({ document, onDirty, save, propose, remember }) {
       <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}><Eye size={16} /> Preview</button>
       <button type="button" aria-pressed={tab === "edit"} onClick={() => { if (tab !== "edit") setRange(null); setTab("edit"); }}><Code2 size={16} /> Editor</button>
       <button type="button" aria-pressed={tab === "history"} onClick={() => setTab("history")}><History size={16} /> Versions</button>
-      <button type="button" aria-pressed={tab === "changes"} onClick={() => { setComparison(null); setTab("changes"); }}><GitCompareArrows size={15} /> Changes{proposal && <i className="canvas-tab-dot" aria-label="Proposal ready" />}</button>
+      <button type="button" aria-pressed={tab === "changes"} onClick={() => { setComparison(null); setTab("changes"); }}><GitCompareArrows size={15} /> Changes</button>
       {tab === "preview" && language === "html" && <small><i /> Live preview</small>}
     </div>
     <div className="canvas-toolbar">
-      <span className="canvas-doc-state" data-dirty={dirty}><i />{dirty ? "Unsaved draft" : "Saved version"}</span>
+      <span className="canvas-doc-state" role="status" data-dirty={dirty}><i />{dirty ? "Unsaved draft" : "Saved version"}</span>
       <div className="action-row"><Button disabled={!draft.trim()} onClick={() => { const range = selection(); remember({ title, content: draft.slice(range.start, range.end), scopeId: document.chatId, source: { chatId: document.chatId, documentId: document.id } }); }}>Remember</Button>
         <Button onClick={() => {
           const name = (title || "canvas").replace(/[^\p{L}\p{N}._ -]/gu, "-");
@@ -217,22 +192,9 @@ export function CanvasPanel({ document, onDirty, save, propose, remember }) {
       {tab === "history" && <div className="canvas-history">{!(document.versions || []).length && <p className="empty-small">No saved versions yet.</p>}
         {(document.versions || []).map((version, index) => <div className="split" key={index}><span>{version.title}<small>{new Date(version.at).toLocaleString()}</small></span><div className="action-row"><Button onClick={() => { setComparison(version); setTab("changes"); }}>Compare</Button><Button onClick={() => { setRange(null); setDraft(version.content); setLanguage(version.language || "markdown"); setTitle(version.title); setTab("edit"); }}>Restore to editor</Button></div></div>)}</div>}
       {tab === "changes" && <section className="canvas-review-card">
-        <header className="canvas-review-heading"><div><h3>{activeProposal ? "Review proposed edit" : "Code changes"}</h3><p>{activeProposal ? "Review the edits before applying them to your draft." : comparison ? "Saved version compared with the current draft." : "Last saved version compared with the current draft."}</p></div><span>{activeProposal ? "Agent proposal" : comparison ? "Version compare" : "Draft"}</span></header>
-        <ChangeReview before={changeBefore} after={changeAfter} label={activeProposal ? "Proposed code changes" : "Draft code changes"} />
-        {activeProposal && <div className="action-row"><Button onClick={() => setProposal(null)}>Discard</Button><Button variant="primary" disabled={stale || proposedText === draft} onClick={() => { setRange(null); setDraft(proposedText); setProposal(null); setTab("edit"); setNotice({ text: "Applied to draft. Save version to keep it." }); }}>Apply to editor</Button></div>}
-        {activeProposal && stale && <p className="review-note">The draft changed. Request a new proposal before applying.</p>}
+        <header className="canvas-review-heading"><div><h3>Code changes</h3><p>{comparison ? "Saved version compared with the current draft." : "Last saved version compared with the current draft."}</p></div><span>{comparison ? "Version compare" : "Draft"}</span></header>
+        <ChangeReview before={changeBefore} after={draft} label="Draft code changes" />
       </section>}
-    </div>
-    <div className="canvas-assist">
-      <form className="canvas-ai" onSubmit={requestEdit} aria-busy={busy}>
-        <label className="canvas-ai-heading" htmlFor={promptId}><span className="canvas-ai-icon"><Sparkles size={15} /></span>Ask an agent to edit the selection</label>
-        <textarea id={promptId} rows={2} value={instruction} onChange={event => setInstruction(event.target.value)} aria-describedby={promptId + "-scope"} placeholder="Describe what you’d like to change…" />
-        <div className="canvas-ai-footer">
-          <span className="canvas-ai-scope" id={promptId + "-scope"}>{range ? <TextSelect size={13} /> : <FileText size={13} />}{range ? (range.end - range.start).toLocaleString() + " characters selected" : "Entire document"}</span>
-          <Button type="submit" variant="primary" disabled={!instruction.trim() || busy}>{busy && <LoaderCircle className="spin" size={14} />}{busy ? "Working…" : "Propose edit"}</Button>
-        </div>
-      </form>
-      <Status message={notice} />
     </div>
   </>;
 }

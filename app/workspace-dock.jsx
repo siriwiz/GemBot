@@ -1,9 +1,8 @@
 import { activityEventLabel } from "../lib/activity-labels.mjs";
 import { activityIcon } from "./activity-icons";
-import { PixelBanner } from "./pixel-banner";
 import { LivePlans } from "./task-plan";
-import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowDown, Blocks, ChevronRight, Circle, CircleCheck, FileText, FolderOpen, GitBranch, Info, ListChecks, Maximize2, Minimize2, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Activity, FileText, FolderOpen, GitBranch, Info, ListChecks, Maximize2, Minimize2, Plus, X } from "lucide-react";
 import { ProjectBrowser, ProjectChanges } from "./drive";
 import { ProjectJobsPanel } from "./project-jobs";
 import { CanvasPanel } from "./library";
@@ -52,13 +51,40 @@ function ActivityLog({ chat, jump, run }) {
   </div>;
 }
 
-export function WorkspaceDock({ run, tab, setTab, width, setWidth, closeRequest, items, document, preview, closePreview, scope, create, open, close, save, propose, remember, project, api, openFile, configure, chat, livePlans, jump, details }) {
+function previewTitle(item) {
+  return item.document?.title || item.file?.path.split(/[\\/]/u).at(-1) || "Untitled document";
+}
+
+function FilePreview({ file, save }) {
+  const { path, content, language } = file;
+  const syntax = documentSyntax(path, language);
+  return <>
+    <div className="dock-file-head"><Button onClick={save}><Plus size={15} /> Save document</Button></div>
+    <div className="dock-content dock-file-preview">
+      {syntax === "svg" ? <SvgPreview source={content} title={path} />
+        : language === "code" ? <CodeCard source={content} language={syntax} />
+        : language === "html" ? <HtmlPreview source={content} title={path} />
+        : ["csv", "tsv"].includes(language) ? <TablePreview source={content} language={language} />
+        : language === "markdown" ? <div className="markdown"><PrismMarkdown>{content}</PrismMarkdown></div>
+        : <pre>{content}</pre>}
+    </div>
+  </>;
+}
+
+export function WorkspaceDock({ run, tab, hidden, width, setWidth, previews, activePreview, selectPreview, closePreview, create, close, save, remember, project, api, openFile, configure, chat, livePlans, jump, details }) {
   const [expanded, setExpanded] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const dirtyDocuments = useRef(new Set());
+  const markDirty = useCallback((id, dirty) => {
+    if (dirty) dirtyDocuments.current.add(id);
+    else dirtyDocuments.current.delete(id);
+  }, []);
+  const tabPrefix = useId();
+  const tabStrip = useRef(null);
+  const tabId = id => tabPrefix + "-" + encodeURIComponent(id);
   const [dragging, setDragging] = useState(false);
   const aside = useRef(null);
   const planClose = useRef(null);
-  planClose.current = () => change(close);
+  planClose.current = close;
   const drag = useRef(null);
   const maxWidth = () => {
     const available = tab === "canvas" && window.innerWidth > 1100 ? (aside.current?.parentElement.clientWidth || window.innerWidth) - 400 : window.innerWidth - 32;
@@ -79,15 +105,37 @@ export function WorkspaceDock({ run, tab, setTab, width, setWidth, closeRequest,
     drag.current = null;
     setDragging(false);
   }
-  function change(action) {
-    if (dirty && !window.confirm("Discard the unsaved Canvas edits?")) return;
-    setDirty(false);
-    action();
+  function closeTab(item, index) {
+    if (dirtyDocuments.current.has(item.documentId) && !window.confirm("Discard the unsaved edits to " + previewTitle(item) + "?")) return;
+    dirtyDocuments.current.delete(item.documentId);
+    if (item.id === activePreview) {
+      const neighbor = previews[index + 1] || previews[index - 1];
+      if (neighbor) window.document.getElementById(tabId(neighbor.id))?.focus({ preventScroll: true });
+    }
+    closePreview(item.id);
   }
+
+  function navigateTabs(event, index) {
+    const last = previews.length - 1;
+    if (event.key === "Delete") {
+      event.preventDefault();
+      closeTab(previews[index], index);
+      return;
+    }
+    const next = event.key === "ArrowRight" ? (index === last ? 0 : index + 1)
+      : event.key === "ArrowLeft" ? (index === 0 ? last : index - 1)
+      : event.key === "Home" ? 0 : event.key === "End" ? last : null;
+    if (next === null) return;
+    event.preventDefault();
+    const { id } = previews[next];
+    selectPreview(id);
+    window.document.getElementById(tabId(id))?.focus({ preventScroll: true });
+  }
+
   useEffect(() => {
-    closeRequest.current = next => change(typeof next === "function" ? next : close);
-    return () => { closeRequest.current = null; };
-  });
+    if (hidden) return;
+    tabStrip.current?.querySelector('[aria-selected="true"]')?.parentElement.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activePreview, hidden]);
   useEffect(() => {
     if (!dragging) return;
     const previous = window.document.body.style.cursor;
@@ -121,9 +169,7 @@ export function WorkspaceDock({ run, tab, setTab, width, setWidth, closeRequest,
   }, [tab]);
 
   const preferredWidth = tab === "canvas" ? 640 : defaultWidth;
-  const previewTitle = preview?.path || document?.title || "Document preview";
-  const visible = tabs.filter(item => item.id !== "room" || chat);
-  return <>{tab === "plans" && <div className="overlay plan-popup-backdrop" onClick={() => change(close)} aria-hidden="true"/>}<aside ref={aside} className={"studio-inspector workspace-dock" + (tab === "plans" ? " plan-popup" : tab === "canvas" ? " document-preview-dock" : "") + (expanded ? " dock-expanded" : "") + (dragging ? " dock-dragging" : "")} style={{ "--dock-width": (width || preferredWidth) + "px" }} role={tab === "plans" ? "dialog" : undefined} aria-modal={tab === "plans" ? true : undefined} aria-label={tab === "plans" ? "Plan details" : "Document preview"}>
+  return <>{tab === "plans" && <div className="overlay plan-popup-backdrop" onClick={() => change(close)} aria-hidden="true"/>}<aside ref={aside} hidden={hidden} className={"studio-inspector workspace-dock" + (tab === "plans" ? " plan-popup" : tab === "canvas" ? " document-preview-dock" : "") + (expanded ? " dock-expanded" : "") + (dragging ? " dock-dragging" : "")} style={{ "--dock-width": (width || preferredWidth) + "px" }} role={tab === "plans" ? "dialog" : undefined} aria-modal={tab === "plans" ? true : undefined} aria-label={tab === "plans" ? "Plan details" : "Document preview"}>
     <div role="separator" tabIndex={0} aria-orientation="vertical" aria-valuemin={minWidth} aria-valuenow={width || preferredWidth} aria-label="Resize side panel" className="dock-resize"
       onPointerDown={start} onPointerMove={event => { if (drag.current) resize(drag.current.width + drag.current.x - event.clientX); }} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
       onDoubleClick={() => resize(preferredWidth)}
@@ -132,33 +178,36 @@ export function WorkspaceDock({ run, tab, setTab, width, setWidth, closeRequest,
         event.preventDefault();
         resize(event.key === "Home" ? minWidth : event.key === "End" ? maxWidth() : aside.current.getBoundingClientRect().width + (event.key === "ArrowLeft" ? 24 : -24));
       }}><span /></div>
-    <header className="dock-top">{tab === "canvas" && <PixelBanner color="blue"/>}
-      {tab === "canvas" ? <div className="artifact-view-title"><span className="document-title-icon"><FileText size={18}/></span><div><small>DOCUMENT PREVIEW</small><strong title={previewTitle}>{previewTitle}</strong></div></div> : <div className="artifact-view-title"><FileText size={17}/><strong>{tabs.find(item=>item.id===tab)?.label || "Preview"}</strong></div>}
+    <header className="dock-top">
+      {tab === "canvas" ? <div className="preview-file-tabs" ref={tabStrip} role="tablist" aria-label="Open previews">
+        {previews.map((item, index) => {
+          const selected = item.id === activePreview;
+          const title = previewTitle(item);
+          const id = tabId(item.id);
+          return <div className="preview-file-tab" data-active={selected} role="presentation" key={item.id}>
+            <button type="button" id={id} role="tab" tabIndex={selected ? 0 : -1} aria-selected={selected} aria-controls={id + "-panel"}
+              title={item.file?.path || title} onClick={() => selectPreview(item.id)} onKeyDown={event => navigateTabs(event, index)}>
+              <FileText size={14} aria-hidden="true" /><span>{title}</span>
+            </button>
+            <button type="button" className="preview-tab-close" aria-label={"Close " + title} tabIndex={selected ? 0 : -1} onClick={() => closeTab(item, index)}><X size={13}/></button>
+          </div>;
+        })}
+      </div> : <div className="artifact-view-title"><FileText size={17}/><strong>{tabs.find(item=>item.id===tab)?.label || "Preview"}</strong></div>}
       <div className="dock-controls">
         <button type="button" className="icon-btn dock-expand" title={expanded ? "Restore width" : "Expand preview"} aria-label={expanded ? "Restore width" : "Expand preview"} onClick={() => setExpanded(!expanded)}>{expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
-        <button type="button" className="icon-btn" title="Close preview" aria-label="Close preview" onClick={() => change(close)}><X size={17} /></button>
+        <button type="button" className="icon-btn" title="Close preview" aria-label="Close preview" onClick={close}><X size={17} /></button>
       </div>
     </header>
-    <div className="dock-view dock-canvas-view" hidden={tab !== "canvas"}>
-      {preview ? <>
-        <div className="dock-file-head"><FileText size={17} /><strong title={preview.path}>{preview.path}</strong><Button onClick={() => change(() => { create(preview.path, preview.content, preview.language, preview.chatId, { chatId: preview.chatId, path: preview.path }); closePreview(); })}><Plus size={15} /> Save document</Button><button type="button" className="icon-btn" aria-label="Close file preview" onClick={closePreview}><X size={15} /></button></div>
-        <div className="dock-content dock-file-preview">{documentSyntax(preview.path, preview.language) === "svg" ? <SvgPreview source={preview.content} title={preview.path} /> : preview.language === "code" ? <CodeCard source={preview.content} language={documentSyntax(preview.path, preview.language)} /> : preview.language === "html" ? <HtmlPreview source={preview.content} title={preview.path} /> : ["csv", "tsv"].includes(preview.language) ? <TablePreview source={preview.content} language={preview.language} /> : preview.language === "markdown" ? <div className="markdown"><PrismMarkdown>{preview.content}</PrismMarkdown></div> : <pre>{preview.content}</pre>}</div>
-      </> : <>
-        <div className="canvas-document-bar">
-          <label><span title={scope}>{scope}</span>
-            <select aria-label="Document" value={document?.id || ""} onChange={event => { if (event.target.value) change(() => open(event.target.value)); }}>
-              {!document && <option value="">Select a document…</option>}
-              {items.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-            </select>
-          </label>
-          <button type="button" className="icon-btn" title="New Document" aria-label="New Document" onClick={() => change(() => create("Untitled document"))}><Plus size={18} /></button>
-        </div>
-        {document ? <CanvasPanel key={document.id} document={document} onDirty={setDirty} save={save} propose={propose} remember={remember} />
-          : <div className="dock-empty"><FileText size={25} /><strong>{items.length ? "Choose a Document" : "No Documents yet"}</strong>
-            <p>Create a document or open an agent’s output alongside the chat.</p><Button variant="primary" onClick={() => create("Untitled document")}><Plus size={16} /> New document</Button></div>}
-      </>}
-    </div>
-    {tab === "files" && <div className="dock-view dock-content"><ProjectBrowser key={project?.projectFolder} project={project} api={api} openFile={(...args) => change(() => openFile(...args))} configure={configure} compact /></div>}
+    {tab === "canvas" && previews.map(item => <div className="dock-view dock-canvas-view" role="tabpanel" key={item.id} hidden={item.id !== activePreview}
+      id={tabId(item.id) + "-panel"} aria-labelledby={tabId(item.id)}>
+      {item.document ? <CanvasPanel document={item.document} onDirty={markDirty} save={save} remember={remember} />
+        : <FilePreview file={item.file} save={() => {
+          const { path, content, language, chatId } = item.file;
+          create(path, content, language, chatId, { chatId, path });
+          closePreview(item.id);
+        }} />}
+    </div>)}
+    {tab === "files" && <div className="dock-view dock-content"><ProjectBrowser key={project?.projectFolder} project={project} api={api} openFile={openFile} configure={configure} compact /></div>}
     {tab === "changes" && <div className="dock-view"><ProjectChanges key={project?.projectFolder} project={project} api={api} configure={configure} /></div>}
     {tab === "plans" && <div className="dock-view">{livePlans.runs.length ? <LivePlans {...livePlans} /> : <div className="dock-empty"><ListChecks size={24} /><strong>ยังไม่มีแผนงานในห้องนี้</strong><p>ขอให้ agent วางแผนและเริ่มทำงานเป็นขั้นตอนได้จากแชต</p></div>}</div>}
     {tab === "activity" && <div className="dock-view"><ProjectJobsPanel key={project?.projectFolder} project={project} api={api} /><ActivityLog chat={chat} jump={jump} run={run} /></div>}

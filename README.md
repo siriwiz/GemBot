@@ -14,6 +14,14 @@
 
 [Download for Windows](https://github.com/siriwiz/GemBot/releases/latest) · [Demo](#gembot-in-action) · [Agents & mascots](#agents-and-mascots) · [Chat cards](#chat-cards-and-rich-output) · [Quick start](#quick-start) · [GemBot harness](#gembot-harness) · [Technical map](#technical-map) · [Build](#build-and-test)
 
+## What’s new in v3.9.52
+
+- Single-page HTML tasks in Rooms can run directly in Gem or hand off once to a Builder and then to QA. Completed handoffs reuse recorded results.
+- Browser Work reads SVG text and checks the same saved file on desktop and mobile.
+- Document Preview opens files in tabs and keeps editor drafts with each file.
+- Mining Ideas keeps its elapsed time when switching chats or tabs.
+- Workspace recovery keeps missing writes visible and records failed checks before delivery.
+
 ## What’s new in v3.9.48
 
 - **Ephemeral subagents** give independent project investigations fresh context windows and send compact findings back to the main agent.

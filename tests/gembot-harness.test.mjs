@@ -112,26 +112,77 @@ test("Concurrent localProjectAction reads, glob_files, read_files, and PTC run_t
   }
 });
 
-test("PTC Sandbox blocks prototype/process/eval escapes while allowing fast async data transforms", async () => {
+test("PTC Sandbox blocks escapes, host pollution, and infinite loops while handling BigInt/Map/Set/circular values", async () => {
   for (const unsafe of [
     "return process.env;",
     "return ({}).__proto__;",
     "return ([]).constructor.constructor('return 1')();",
+    "const { constructor: F } = tools.log; return F('return 1')();",
     "return await import('node:fs');",
     "return globalThis;",
   ]) {
     assert.throws(() => validatePtcScript(unsafe));
   }
+  // Dynamic computed-string Function constructor escape must fail with EvalError inside the isolated child process
+  await assert.rejects(
+    executePtcScript({
+      code: `const c = "con" + "structor"; return tools.log[c]("return process.pid")();`,
+      host: {},
+    }),
+    /Code generation from strings disallowed|restricted/i
+  );
+  await assert.rejects(
+    executePtcScript({
+      code: `const c = "con" + "structor"; return Object[c]("return process.version")();`,
+      host: {},
+    }),
+    /Code generation from strings disallowed|restricted/i
+  );
+  // Prototype pollution stays confined to the disposable child process and NEVER touches the main host
+  await executePtcScript({
+    code: `const p = "proto" + "type"; Array[p].__ptc_iso_test__ = 1; return { ok: true };`,
+    host: {},
+  });
+  assert.equal("__ptc_iso_test__" in [], false, "Host Array.prototype must remain clean");
+
+  // Synchronous infinite loop must be killed cleanly by the parent timeout without freezing the event loop
+  const tLoop = performance.now();
+  await assert.rejects(
+    executePtcScript({ code: "while (true) {}", timeoutMs: 500, host: {} }),
+    /timed out|aborted/i
+  );
+  assert.ok(performance.now() - tLoop < 2500, "Infinite loop child process must terminate promptly");
+
+  // Safe serialization handles BigInt, Map, Set, and circular references (including self-referential Map & Set)
   const safe = await executePtcScript({
     code: `
       const items = [10, 20, 30];
-      console.log("sum check");
-      return { total: items.reduce((a, b) => a + b, 0) };
+      const circ = { label: "ring" };
+      circ.self = circ;
+      const selfMap = new Map([["k", 7]]);
+      selfMap.set("self", selfMap);
+      const selfSet = new Set(["a", "b"]);
+      selfSet.add(selfSet);
+      const shared = { tag: "reused" };
+      console.log("sum check", circ, selfMap, selfSet);
+      return {
+        total: items.reduce((a, b) => a + b, 0),
+        big: 99n,
+        map: selfMap,
+        set: selfSet,
+        circ,
+        sharedPair: [shared, shared],
+      };
     `,
     host: {},
   });
   assert.equal(safe.result.total, 60);
-  assert.deepEqual(safe.logs, ["sum check"]);
+  assert.equal(safe.result.big, 99);
+  assert.deepEqual(safe.result.map, { k: 7, self: "[Circular]" });
+  assert.deepEqual(safe.result.set, ["a", "b", "[Circular]"]);
+  assert.equal(safe.result.circ.self, "[Circular]");
+  assert.deepEqual(safe.result.sharedPair, [{ tag: "reused" }, { tag: "reused" }]);
+  assert.match(safe.logs[0], /sum check.*\[Circular\]/);
 });
 
 test("Append-Only Event Stream pushes sub-10ms delta events and persists JSONL log", async () => {

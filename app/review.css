@@ -61,7 +61,6 @@
 .canvas-doc-state[data-dirty="true"] i { background: #e1a253; }
 .canvas-view-tabs { overflow: auto; flex: 0 0 auto; }
 .canvas-view-tabs button, .canvas-view-tabs small { flex: 0 0 auto; }
-.canvas-view-tabs .canvas-tab-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .canvas-code-editor { border: 1px solid var(--border); border-radius: 11px; background: var(--control-fill); overflow: hidden; }
 .canvas-code-editor > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; }
 .canvas-code-editor > header > span:first-child { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 650; }

@@ -10,6 +10,7 @@ test("natural Thai check requests trigger actual verification without turning st
 });
 test("unverified and blocked outcomes are never completed task states",()=>{
  assert.equal(resultTaskStatus({outcome:{status:"unverified"}}),"unverified");
+ assert.equal(resultTaskStatus({outcome:{status:"blocked"}}),"blocked");
  assert.equal(resultTaskStatus({outcome:{status:"needs_input"}}),"needs_input");
  assert.equal(resultTaskStatus({error:"failed"}),"failed");assert.equal(resultTaskStatus({}),"completed");
 });

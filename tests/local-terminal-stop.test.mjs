@@ -51,6 +51,19 @@ test("stopping an active terminal command closes its output and releases executi
   assert.equal(complete, 1);
 });
 
+test("a foreground command deadline releases execution and keeps its output", { skip: process.platform !== "win32", timeout: 6000 }, async t => {
+  const { root } = await fixture(t, "");
+  let completed = 0;
+  let output = "";
+  const response = executeProjectCommand(root, 'Write-Output "ready"; Start-Sleep -Seconds 30', AbortSignal.timeout(4500), () => completed++, 1000);
+  const exit = await readStream(response, packet => { if (packet.type === "stdout") output += packet.text; }, "exit");
+  assert.match(output, /ready/);
+  assert.equal(exit.timedOut, true);
+  assert.equal(exit.timeoutMs, 1000);
+  assert.equal(exit.stopped, undefined);
+  assert.equal(completed, 1);
+});
+
 test("foreground PowerShell preserves output and native exit codes", { skip: process.platform !== "win32", timeout: 5000 }, async t => {
   const { root } = await fixture(t, "");
   let output = "";

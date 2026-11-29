@@ -11,7 +11,7 @@ import { runInProgress } from "./run-center-client";
 import { RightPopup } from "./agent-surfaces";
 import { RunDashboard, RunDiagnostics } from "./run-dashboard";
 
-const labels = { queued: "Queued", running: "Running", approval: "Needs approval", completed: "Completed", failed: "Failed", stopped: "Stopped", interrupted: "Interrupted", review: "Needs review", needs_input: "Needs input", unverified: "Needs verification" };
+const labels = { queued: "Queued", running: "Running", approval: "Needs approval", completed: "Completed", failed: "Failed", stopped: "Stopped", interrupted: "Interrupted", review: "Needs review", needs_input: "Needs input", blocked: "Blocked", unverified: "Needs verification" };
 
 export function RunCenter({ memories = [], center, openChat, openDocument, keys, connectorKeys, runEval, agents, openRequest, consumeOpenRequest, replyTask, copyTask }) {
   const [analytics, setAnalytics] = useState(false);

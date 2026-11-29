@@ -61,8 +61,6 @@
 .dock-step p { white-space: pre-wrap; font-size: 12px; line-height: 1.55; }
 .dock-content > .button { justify-self: start; }
 
-.canvas-document-bar { display: flex; align-items: center; gap: 5px; }
-.canvas-document-bar label { flex: 1; }
 .canvas-workspace .html-preview, .dock-file-preview .html-preview { height: clamp(280px, 61dvh, 780px); }
 
 .drive-content { display: grid; gap: 16px; }

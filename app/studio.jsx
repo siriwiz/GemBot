@@ -185,7 +185,7 @@ const ChatMessage = memo(function ChatMessage({ visibleReports, message, author,
       {!activeMessage && message.taskStatusLabel && <div className="response-status task-status" role="status">{message.taskStatusLabel}</div>}
       {activeMessage && activePhase !== "question" && <>
         {diagnostics}
-        <ResponseStatus phase={activePhase} startedAt={run?.startedAt} />
+        <ResponseStatus phase={activePhase} startedAt={message.taskLive ? message.at : run?.startedAt ?? message.at} />
       </>}
       {!user && message.events?.filter(event => event?.approval?.id && !event.approval.automatic && event.approval.id !== pending?.id).map(event => <ToolApproval key={event.approval.id} request={event.approval} pending={pending} agent={author} />)}
       {message.missionReply && ["blocked","failed","changes_requested","needs_input","unverified"].includes(message.missionReply.result) && <p className="chat-task-alert" role="status"><CircleAlert size={14}/>{message.missionReply.result.replaceAll("_"," ")}</p>}
@@ -276,10 +276,9 @@ export default function Studio() {
   const [storageError, setStorageError] = useState("");
   const [inspector, setInspector] = useState(null);
   const conversationTasksAnchor = useRef(null);
-  const [documentId, setDocumentId] = useState(null);
-  const canvasClose = useRef(null);
+  const [previewState, setPreviewState] = useState({ tabs: [], activeId: null });
   const [dockWidth, setDockWidth] = useState(null);
-  const [filePreview, setFilePreview] = useState(null);
+  const [previewWidth, setPreviewWidth] = useState(null);
   const [artexToken, setArtexToken] = useState("");
   const storageRef = useRef(null);
   const latestWorkspace = useRef(workspace);
@@ -323,8 +322,13 @@ export default function Studio() {
   const connectedForLocalWork = selectedModel.provider !== "demo";
   const localSetup = !chat?.projectFolder ? "folder" : !connectedForLocalWork ? "model" : localAccess === "off" ? "agent" : null;
   const documents = useMemo(() => new Map(workspace.documents.map(item => [item.id, item])), [workspace.documents]);
-  const document = documents.get(documentId);
-  const canvasDocuments = workspace.documents.filter(item => !chat || item.chatId === chat.id || item.id === documentId);
+  const openPreviews = useMemo(() => previewState.tabs.flatMap(tab => {
+    if (tab.file) return [tab];
+    const document = documents.get(tab.documentId);
+    return document ? [{ ...tab, document }] : [];
+  }), [previewState.tabs, documents]);
+  const activePreview = openPreviews.find(tab => tab.id === previewState.activeId) || openPreviews[0];
+  const previewVisible = inspector === "canvas" && Boolean(activePreview);
   const parent = chats.find(item => item.id === chat?.parentId);
   const lastContext = chat?.messages.findLast(message => Number.isFinite(message.contextTokens ?? message.contextEstimate));
   const contextTokens = lastContext?.contextTokens ?? lastContext?.contextEstimate;
@@ -427,7 +431,6 @@ export default function Studio() {
     const history=navigation.current,index=history.index+direction,target=history.entries[index];
     if(!target)return;
     const apply=()=>{history.index=index;setNavigationVersion(v=>v+1);if(conversationLabels[target.page])select(target.id,undefined,target.page);else go(target.page);};
-    if(inspector==="canvas"&&canvasClose.current){canvasClose.current(apply);return;}
     apply();
   }
   function go(next) {
@@ -442,21 +445,33 @@ export default function Studio() {
     setPage(next);
     setMobile(false);
     setInspector(null);
-    setFilePreview(null);
   }
   const search = () => setDialog({ type: "search" });
-  function toggleDock() {
-    if (isDockTab(inspector)) { canvasClose.current?.(); return; }
-    setDocumentId(workspace.documents.find(item => chat ? item.chatId === chat.id : item.id === documentId)?.id || null);
+  function showPreview(tab) {
+    setPreviewState(current => {
+      const index = current.tabs.findIndex(item => item.id === tab.id);
+      return {
+        tabs: index < 0 ? [...current.tabs, tab] : tab.file ? current.tabs.with(index, tab) : current.tabs,
+        activeId: tab.id,
+      };
+    });
     setInspector("canvas");
   }
   function openFile(path, content, language, chatId) {
-    setFilePreview({ path, content, language, chatId });
-    setInspector("canvas");
+    const id = "file:" + JSON.stringify([chatId, path.replaceAll("\\", "/")]);
+    showPreview({ id, file: { path, content, language, chatId } });
   }
   function openCanvas(id) {
-    setFilePreview(null);
-    actions.openDocument(id);
+    showPreview({ id: "document:" + id, documentId: id });
+  }
+  function closePreview(id) {
+    setPreviewState(current => {
+      const index = current.tabs.findIndex(item => item.id === id);
+      if (index < 0) return current;
+      const tabs = current.tabs.filter(item => item.id !== id);
+      const activeId = current.activeId === id ? (tabs[index] || tabs.at(-1))?.id || null : current.activeId;
+      return { tabs, activeId };
+    });
   }
   function configureProject() {
     setDialog({ type: "room", item: chat || { title: "New chat", kind: "chat", agentId }, parent, mode: "local", projectSetup: true });
@@ -469,7 +484,6 @@ export default function Studio() {
     patchWorkspace({ active: item?.id || null });
     if (chat?.id !== item?.id || !key) {
       setInspector(item?.mode === "pentest" && !key ? "pentest" : null);
-      setFilePreview(null);
     }
     if (item?.id !== chat?.id || !key) { setDraft(""); setFiles([]); }
     setDialog(null);
@@ -626,13 +640,10 @@ export default function Studio() {
     finally { setApprovalBusy(false); }
   }
   const durable = runCenter.active;
-  const durableStartedAt = useMemo(() => durable
-    ? performance.now() - Math.max(0, Date.now() - durable.startedAt)
-    : undefined, [durable?.id, durable?.startedAt]);
   const waitingRun = runCenter.runs.find(run => run.chatId === chat?.id && run.status === "approval" && run.pending) || durable;
   const waiting = waitingRun?.pending;
   const liveAnswerId = transientRun ? transientRun.answerId : durable?.answer?.id;
-  const running = transientRun || (durable ? { ...durable, runId: durable.id, id: durable.chatId, startedAt: durableStartedAt, phase: durable.questions?.some(question => question.agentId === durable.agentId) ? "question" : durable.phase || "waiting" } : null);
+  const running = transientRun || (durable ? { ...durable, runId: durable.id, id: durable.chatId, phase: durable.questions?.some(question => question.agentId === durable.agentId) ? "question" : durable.phase || "waiting" } : null);
   const pending = transientApproval || (waiting && { ...waiting, delegation: null, finish: (approved, reason, delegate) => runCenter.act("decide", { id: waitingRun.id, approvalId: waiting.id, approved, reason, delegate }).catch(() => {}) });
   const questions = runCenter.runs.filter(run => run.chatId === chat?.id).flatMap(run =>
     (run.questions || []).map(question => ({ question, runId: run.id })));
@@ -707,12 +718,11 @@ export default function Studio() {
     if (approvalMode === "auto" && transientApproval?.tool?.name !== "delete_file" && transientApproval?.finish) transientApproval.finish(true, "", true);
   }, [approvalMode, transientApproval?.id]);
 
-  const actions = createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, chatModelDraft, abortRef, api, requestApproval, requestUserAnswer, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, setDocumentId: id => { setFilePreview(null); setDocumentId(id); }, setDialog, flash });
+  const actions = createStudioActions({ runCenter, workspace, chat, agent, agents, draft, files, keys, connectorKeys, chatModelDraft, abortRef, api, requestApproval, requestUserAnswer, setWorkspace, setRunning, setDraft, setFiles, setPage, setInspector, openDocument: openCanvas, setDialog, flash });
   const createCanvas = actions.createDocument;
   function openPlan(runId, taskId) {
     setDockWidth(Math.min(880, window.innerWidth - 32));
     setSelectedPlan({ runId, taskId });
-    setFilePreview(null);
     setInspector("plans");
   }
 
@@ -917,7 +927,6 @@ export default function Studio() {
 
   function openWorkroom(kind) {
     const next=inspector===kind?null:kind;
-    if(inspector==="canvas"&&canvasClose.current){canvasClose.current(()=>setInspector(next));return;}
     setInspector(next);
   }
 
@@ -930,7 +939,11 @@ export default function Studio() {
     
   </>;
 
-  const workspaceDock = inspector !== "room" && isDockTab(inspector) && <WorkspaceDock run={running?.id === chat?.id ? running : null} tab={inspector} setTab={setInspector} width={dockWidth} setWidth={setDockWidth} closeRequest={canvasClose} items={canvasDocuments} document={document} preview={filePreview} closePreview={() => setFilePreview(null)} scope={chat?.title || "Workspace documents"} create={createCanvas} open={openCanvas} close={() => setInspector(null)} save={item => actions.saveItem("documents", item)} propose={actions.proposeCanvas} remember={actions.remember} project={chat || activeChat} api={api} openFile={openFile} configure={inConversation && !chat?.direct ? configureProject : undefined} chat={chat} livePlans={{ agents, openDocument:openCanvas, runs: [...new Map([...(chat || activeChat)?.messages.flatMap(message => message.missionRun ? [message.missionRun] : []) || [], ...runCenter.runs.filter(run => run.chatId === (chat || activeChat)?.id && run.teamPlan).map(run => ({ ...run, mission: run.teamPlan }))].map(run => [run.id, run])).values()].reverse().map(planView).filter(Boolean), loadTask: taskId => runCenter.request("get_task", { taskId, chatId: (chat || activeChat)?.id }), replyTask: actions.followTask, selectedRun: selectedPlan.runId, selectedTask: selectedPlan.taskId, select:(runId,taskId) => setSelectedPlan({runId,taskId}), openRun:openMissionRun, copy:copyTaskId }} jump={select} details={chat && <>
+  const previewDock = activePreview && <WorkspaceDock tab="canvas" hidden={!previewVisible} width={previewWidth} setWidth={setPreviewWidth}
+    previews={openPreviews} activePreview={activePreview.id} selectPreview={id => setPreviewState(current => ({ ...current, activeId: id }))}
+    closePreview={closePreview} create={createCanvas} close={() => setInspector(null)}
+    save={item => actions.saveItem("documents", item)} remember={actions.remember} />;
+  const workspaceDock = inspector !== "room" && inspector !== "canvas" && isDockTab(inspector) && <WorkspaceDock run={running?.id === chat?.id ? running : null} tab={inspector} width={dockWidth} setWidth={setDockWidth} close={() => setInspector(null)} project={chat || activeChat} api={api} openFile={openFile} configure={inConversation && !chat?.direct ? configureProject : undefined} chat={chat} livePlans={{ agents, openDocument:openCanvas, runs: [...new Map([...(chat || activeChat)?.messages.flatMap(message => message.missionRun ? [message.missionRun] : []) || [], ...runCenter.runs.filter(run => run.chatId === (chat || activeChat)?.id && run.teamPlan).map(run => ({ ...run, mission: run.teamPlan }))].map(run => [run.id, run])).values()].reverse().map(planView).filter(Boolean), loadTask: taskId => runCenter.request("get_task", { taskId, chatId: (chat || activeChat)?.id }), replyTask: actions.followTask, selectedRun: selectedPlan.runId, selectedTask: selectedPlan.taskId, select:(runId,taskId) => setSelectedPlan({runId,taskId}), openRun:openMissionRun, copy:copyTaskId }} jump={select} details={chat && <>
       <div className="action-row"><Button onClick={() => actions.remember({})}><Plus size={15} /> Memory</Button></div>
       {channel && <section className="channel-participants" aria-label="Agents in this conversation">
         <h3>Agents in this conversation</h3>
@@ -955,7 +968,7 @@ export default function Studio() {
     <div className={"sidebar-shell " + (!sidebar ? "sidebar-collapsed " : "") + (mobile ? "mobile-open" : "")}>
       <Sidebar collapsed={!sidebar && !mobile} page={page} section={section} go={next => { if (next === "memories") setMemoryAgent(""); go(next); }} start={startConversation} userProfile={userProfile} editProfile={editProfile} select={select} chats={chats} groups={workspace.groups} agents={agents} participants={participants} openProfile={openProfile} addGroup={() => setDialog({ type: "group", name: "" })} editGroup={group => setDialog({ type: "group", name: group.name, group })} running={running} active={active} disabled={Boolean(running)} openAgent={openAgentChat} hide={() => { if (mobile) setMobile(false); else setSidebar(value => !value); }} />
     </div>
-    <main className={"main " + (inConversation ? "conversation-shell" : "main-manage")}>
+    <main className={"main " + (inConversation ? "conversation-shell" : "main-manage") + (previewVisible ? " main-with-preview" : "")}>
       {inConversation && !isNewChat && <header className={"topbar workspace-topbar" + (inConversation ? " conversation-header" : "") + (channel ? " channel-topbar" : "")}>
         <div className="breadcrumb"><button className="icon-btn mobile-menu" aria-label="Open menu" onClick={() => setMobile(!mobile)}><Menu size={20} /></button>
           {inConversation ? <ChatHeading chat={chat} channel={channel} agent={roomAgent ? agent : null} participants={participants} open={() => chat?.direct && roomAgent ? openProfile(agent.id) : channel ? setInspector(inspector === "members" ? null : "members") : chat ? setInspector(inspector === "room" ? null : "room") : undefined} /> : <><span className="crumb-home">Workspace</span><span className="crumb-slash">/</span><strong>{label}</strong></>}
@@ -967,6 +980,7 @@ export default function Studio() {
           {chat && <button type="button" className="icon-btn chat-members-action" aria-label={chat.direct ? "Agent profile" : channel ? "Members" : "Conversation details"} title={chat.direct ? "Agent profile" : channel ? "Members" : "Conversation details"} aria-expanded={chat.direct ? profile?.id === agent.id : inspector === (channel ? "members" : "room")} onClick={() => chat.direct && roomAgent ? (profile?.id === agent.id ? setInspector(null) : openProfile(agent.id)) : setInspector(inspector === (channel ? "members" : "room") ? null : channel ? "members" : "room")}>
             {chat.direct ? <UserRound size={18}/> : <Users size={18}/>}
           </button>}
+          {activePreview && <button type="button" className="icon-btn chat-preview-toggle" aria-pressed={previewVisible} aria-label={previewVisible ? "Hide preview tabs" : "Show preview tabs"} title={previewVisible ? "Hide preview tabs" : "Show preview tabs"} onClick={() => setInspector(previewVisible ? null : "canvas")}><PanelRight size={18}/></button>}
           {chat && <ActionMenu label="Chat actions" trigger={<Ellipsis size={21} />} className="icon-btn" align="end">
             {canRunMission && <MenuItem onClick={() => setDialog({ type: "mission" })}><ListChecks size={15} /> Mission settings</MenuItem>}
             <MenuItem onClick={() => setInspector(inspector === "room" ? null : "room")}><UserRound size={15} />{inspector === "room" ? "Hide details" : channel ? "Room details" : "Conversation details"}</MenuItem>
@@ -1025,7 +1039,7 @@ export default function Studio() {
                 {startsDay && <div className="channel-day"><time dateTime={date.toISOString()}>{roomDate.format(date)}</time></div>}
                 <ChatMessage roomPins={chat.pins} roomTitle={chat.title} visibleReports={reportVisibility.get(offset)} channel={channel} workroom={Boolean(chat.direct)} grouped={index>visibleStart && joinsPreviousMessage(chat.messages[index-1],message)} mentionAgents={mentionAgents} openMentionProfile={openProfile} message={message} author={author} userProfile={userProfile} anchor={messageKey(message, index)} highlighted={jump?.chatId === chat.id && jump.key === messageKey(message, index)} onProfile={member ? () => openProfile(member.id) : undefined}
                 documents={documents} openDocument={openCanvas} pending={pending?.chatId === chat.id ? pending : null}
-                openHtmlCanvas={source => { setFilePreview(null); actions.openMessageHtml(message.id || "legacy:" + index, source); }}
+                openHtmlCanvas={source => actions.openMessageHtml(message.id || "legacy:" + index, source)}
                 renderActions={message.content ? () => messageActions(message, index) : null}
                 onMissionReply={key => select(chat.id, key)} onOpenPlan={openPlan}
                 run={running?.id === chat.id && message.agentId === running.agentId && liveAnswerId && message.id === liveAnswerId ? running : null}
@@ -1121,14 +1135,14 @@ export default function Studio() {
         {page === "settings" && <SettingsPanel embedded approvalControl={<WorkspaceApprovalSwitch mode={approvalMode} busy={approvalBusy} ready={approvalReady} change={changeApprovalMode}/>} memoryLearning={workspace.memoryLearning} setMemoryLearning={memoryLearning => patchWorkspace({ memoryLearning })} profile={userProfile} editProfile={editProfile} theme={theme} setTheme={theme => patchWorkspace({ theme })} token={token} setToken={setToken} exportData={() => download("gembot-workspace.json", JSON.stringify(workspaceBackup(workspace, localStorage), null, 2), "application/json")} importData={() => importRef.current?.click()} />}
       </div></WorkspacePageContext.Provider>}
       {inConversation && chat && inspector==="workroom" && <ConversationTasksPopup key={chat.id} chat={chat} runs={runCenter.runs} agents={agents} anchor={conversationTasksAnchor} load={id=>runCenter.request("get",{id})} openPlan={openPlan} openRun={openMissionRun} close={()=>setInspector(null)} openRunCenter={()=>{setInspector(null);go("runs");}}/>}
-      {inspector === "canvas" && workspaceDock}
       </div>
+      {previewDock}
     </main>
     {profile && !inConversation && page !== "agents" && renderProfile()}
     {tasksOpen && <AgentTasksPopup runs={runCenter.runs} fallback={transientRun} agents={agents} close={()=>setTasksOpen(false)} load={id=>runCenter.request("get",{id})} stop={run=>runCenter.act("stop",{id:run.id})} openChat={id=>select(id)} openRunCenter={id=>{setTasksOpen(false);if(id)void openMissionRun(id);else go("runs");}}/>}
     {inspector === "pentest" && chat?.mode === "pentest" && <PentestPanel key={chat.id} chat={chat} update={values => actions.updateRoom(chat.id, values)} api={api} token={artexToken} setToken={setArtexToken} close={() => setInspector(null)} openCanvas={createCanvas} />}
     {inspector === "room" && chat && <ConversationDetails chat={chat} room={channel} agents={participants} chats={chats} close={()=>setInspector(null)} settings={()=>{setInspector(null);setDialog({type:"room",item:chat,parent});}} openAgent={openProfile} openChat={select}/>}
-    {inspector !== "canvas" && workspaceDock}
+    {workspaceDock}
 
     {dialog?.type === "room" && <RoomDialog item={dialog.item} parent={dialog.parent} initialMode={dialog.mode} projectSetup={dialog.projectSetup} api={api} groups={workspace.groups} agents={agents} close={closeDialog} save={values => {
       if (dialog.projectSetup && values.id && values.id === chat?.id) {

@@ -142,7 +142,7 @@ export function ChatMission({ run, openDocument, act, openRun, openPlan }) {
   const [planOpen, setPlanOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const { mission, pending } = run;
-  const labels = { queued: "Queued", running: "Working", approval: "Needs approval", completed: run.mission.delivery?.length ? "Delivered" : "Complete", failed: "Failed", stopped: "Paused", interrupted: "Interrupted", review: "Needs review", needs_input: "Needs input", unverified: "Needs verification" };
+  const labels = { queued: "Queued", running: "Working", approval: "Needs approval", completed: run.mission.delivery?.length ? "Delivered" : "Complete", failed: "Failed", stopped: "Paused", interrupted: "Interrupted", review: "Needs review", needs_input: "Needs input", blocked: "Blocked", unverified: "Needs verification" };
   const running = ["queued", "running", "approval"].includes(run.status);
   const resumable = ["stopped", "failed", "interrupted", "needs_input", "unverified", "review"].includes(run.status) && !run.uncertain?.length;
   const completed = mission.tasks.filter(task => task.status === "completed").length;
