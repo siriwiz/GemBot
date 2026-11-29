@@ -48,7 +48,7 @@ test("Room delegation returns nested results, survives restart, and keeps task c
     } else if (user.startsWith("DIRECT_ROUTE_372")) {
       assert.ok(names.includes("current_time"));
       assert.ok(names.includes("make_directory"), "Permitted project tools are visible even without a filename keyword");
-      assert.ok(!names.includes("find_tools"));assert.ok(!names.includes("use_tool"));
+      assert.ok(names.includes("find_tools"), "Tools deferred from the menu remain discoverable");
       delta = result ? { content: "ตรวจเวลาจริงแล้วครับ" } : call("current_time", { timezone: "Asia/Bangkok" });
     } else if (user.startsWith("DIRECTORY_CONTEXT_370")) {
       delta = !result ? call("find_tools", { query: "current_time" }) : body.messages.filter(message => message.role === "tool").length === 1 ?
@@ -127,7 +127,7 @@ test("Room delegation returns nested results, survives restart, and keeps task c
   };
   t.after(stop);
   async function start() {
-    server = spawn(process.execPath, [".next/standalone/server.js"], {
+    server = spawn(process.execPath, [process.env.PRISM_TEST_STANDALONE || ".next/standalone/server.js"], {
       env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: String(port), PRISM_RUN_DATA: dataDir, PRISM_DESKTOP_SECRET: "", PRISM_REMOTE: "0", NEXT_TELEMETRY_DISABLED: "1" },
       stdio: "ignore", windowsHide: true,
     });

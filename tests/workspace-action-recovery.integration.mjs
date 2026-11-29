@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -34,12 +34,36 @@ test("Room recovers known failures and completes only with confirmed workspace o
     try {
       let raw = "";
       for await (const chunk of req) raw += chunk;
-      const { messages, model, tools = [] } = JSON.parse(raw);
+      const { messages, model, tools = [], reasoning_effort } = JSON.parse(raw);
       const results = messages.filter(message => message.role === "tool").map(message => JSON.parse(message.content));
       const user = messages.find(message => message.role === "user")?.content || "";
       const step = { action: "expect_text", selector: "#ready", value: "Ready" };
       let delta;
-      if (model === "blocked") {
+      if (model.startsWith("python-")) {
+        const file = model + ".py";
+        const names = tools.map(item => item.function.name);
+        assert.match(messages[0].content, /PTC runs JavaScript and has no Python execution method/);
+        if (!results.length) {
+          assert.equal(reasoning_effort, "medium");
+          delta = tool(["apply_patch", { path: file, edits: [{ before: "print(unknown)", after: model === "python-pass" ? 'print("Total: 2,400.00")' : 'raise ValueError("test failed")' }] }]);
+        } else if (results.length === 1) {
+          assert.equal(reasoning_effort, "medium");
+          assert.ok(names.includes("run_command"));
+          delta = tool(["run_command", { command: "python " + file }]);
+        } else if (model === "python-pass") {
+          assert.equal(results.length, 2, "successful Python run should go straight to an answer");
+          assert.match(results.at(-1).output, /Total: 2,400.00/);
+          assert.equal(reasoning_effort, "medium");
+          assert.ok(names.includes("apply_patch"), "incorrect output must still be repairable");
+          assert.match(messages.at(-1).content, /Check its recorded output/);
+          delta = { content: "แก้แล้วและรันผ่าน ยอดรวม 2,400.00 บาทครับ" };
+        } else {
+          assert.equal(results.at(-1).exitCode, 1);
+          assert.equal(reasoning_effort, "medium");
+          assert.doesNotMatch(messages.at(-1).content, /The requested Python script exited successfully/);
+          delta = { content: "สคริปต์ยังรันไม่ผ่านครับ" };
+        }
+      } else if (model === "blocked") {
         assert.ok(!tools.some(item => item.function.name === "create_file"));
         delta = { content: "Workspace tools are unavailable." };
       } else if (model === "empty") {
@@ -113,7 +137,7 @@ test("Room recovers known failures and completes only with confirmed workspace o
   t.after(() => { mock.closeAllConnections(); mock.close(); });
   const origin = "http://127.0.0.1:" + mock.address().port;
 
-  async function run(model, prompt, localAccess = "terminal") {
+  async function run(model, prompt, localAccess = "terminal", thinking = "none") {
     const id = randomUUID();
     const owner = randomUUID();
     const api = async (operation, fields) => {
@@ -129,9 +153,9 @@ test("Room recovers known failures and completes only with confirmed workspace o
     await api("set_approval_mode", { mode: "auto" });
     await api("start", {
       agent: { id: "prism", name: "Gem", handle: "gem", prompt: "Complete the assigned work.", memory: "off", localAccess },
-      config: { provider: "custom", url: origin + "/v1", model },
+      config: { provider: "custom", url: origin + "/v1", model, ...(model.startsWith("python-") && { reasoningMode: "effort" }) },
       room: { id: randomUUID(), title: "TEAM", kind: "room", mode: "local", projectFolder: folder },
-      roomSection: "rooms", builtins: true, memoryLearning: false, thinking: "none",
+      roomSection: "rooms", builtins: true, memoryLearning: false, thinking,
       history: [{ id: randomUUID(), role: "user", content: prompt, at: Date.now() }]
     });
     for (let i = 0; i < 300; i++) {
@@ -154,6 +178,17 @@ test("Room recovers known failures and completes only with confirmed workspace o
     assert.equal(browser.status, "completed", browser.error);
     assert.deepEqual(browser.uncertain, []);
     assert.deepEqual(browser.answer.events.filter(event => event.tool === "inspect_preview").map(event => event.status), ["Failed", "Failed", "Completed"]);
+  }
+  if (process.platform === "win32") {
+    for (const model of ["python-pass", "python-fail"]) {
+      await writeFile(path.join(folder, model + ".py"), "print(unknown)\n");
+      const state = await run(model, "ช่วยแก้ " + model + ".py ให้สรุปยอดขายถูกต้อง รันไฟล์จริงแล้วบอกผลด้วย", "terminal", "medium");
+      const expected = model === "python-pass" ? "completed" : "unverified";
+      assert.equal(state.status, expected, failures[0] || state.error || state.answer?.content);
+      assert.deepEqual(state.answer.events.map(event => event.tool).filter(tool => tool && tool !== "publish_artifact"), ["apply_patch", "run_command"]);
+      assert.equal(state.answer.events.find(event => event.tool === "run_command").exitCode, model === "python-pass" ? 0 : 1);
+      if (model === "python-pass") assert.match(state.answer.content, /2,400\.00/);
+    }
   }
   const savedLog = process.env.GEMBOT_BENCHMARK_RUN_LOG;
   const originalPrompt = savedLog

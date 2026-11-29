@@ -4,13 +4,54 @@ import {ArrowUpRight,Check,Link2,Search,Settings2,Unplug,RefreshCw,KeyRound,Arro
 import {appServices,appToolEnabled,mergeAppConnectors} from '../lib/app-services.mjs';
 import {Button,Dialog,Status} from './visuals';
 const googleApps=appServices.filter(service=>service.provider==='google');
+const tokenApps=new Set(['notion','github','linear','slack','todoist']);
+const tokenDefaultApps=new Set(['linear','slack','todoist']);
 const catalogDescriptions={
  gmail:'Read mail and manage drafts.',
  github:'Browse repositories, issues and pull requests.',
  drive:'Manage Drive files, Docs and Sheets.',
  calendar:'View and manage calendar events.',
+ notion:'Search, read, create and update shared pages.',
+ linear:'Browse teams and manage sprint issues.',
+ slack:'Read channels and threads; post updates.',
+ todoist:'View projects and manage tasks.',
 };
-const guides={google:'https://console.cloud.google.com/apis/credentials',notion:'https://www.notion.so/profile/integrations',github:'https://github.com/settings/developers'};
+const guides={
+ google:'https://console.cloud.google.com/apis/credentials',
+ notion:'https://www.notion.so/profile/integrations',
+ linear:'https://linear.app/settings/api',
+ slack:'https://api.slack.com/apps',
+ todoist:'https://app.todoist.com/app/settings/integrations/developer',
+ github:'https://github.com/settings/developers',
+};
+const writeToggleLabels={
+ gmail:'Allow creating, editing and sending Gmail drafts.',
+ notion:'Allow creating pages and appending content blocks.',
+ linear:'Allow creating and updating Linear issues.',
+ slack:'Allow posting messages and thread replies.',
+ todoist:'Allow creating, updating and completing tasks.',
+};
+const oauthNotes={
+ notion:'Select the Notion pages this connection may access during sign-in.',
+ linear:'Sign in to grant GemBot access to your Linear workspace.',
+ slack:'Authorize GemBot in your Slack workspace with channel read (and optional post) scopes.',
+ todoist:'Authorize GemBot to access your Todoist projects and tasks.',
+ github:'OAuth reads public repositories. Use a fine-grained token with read access for selected private repositories.',
+};
+const tokenPlaceholders={
+ notion:'Notion internal integration or personal token',
+ linear:'Linear personal API key (lin_api_…)',
+ slack:'Slack bot or user token (xoxb-… or xoxp-…)',
+ todoist:'Todoist developer API token',
+ github:'GitHub fine-grained personal access token',
+};
+const tokenNotes={
+ notion:'Create an internal integration at notion.so/profile/integrations and share target pages with it.',
+ linear:'Create a Personal API key in Linear Settings → Security & access → API.',
+ slack:'Create a Slack app token with channels:read, channels:history, groups:read, groups:history, users:read (plus chat:write to post).',
+ todoist:'Copy your API token from Todoist Settings → Integrations → Developer.',
+ github:'Grant read access to the repositories, Contents, Issues and Pull requests you want this agent to use.',
+};
 export function appConnectionOwner(){const key='prism.run-center.owner';let owner=localStorage.getItem(key);if(!owner){owner=crypto.randomUUID();localStorage.setItem(key,owner);}return owner;}
 export function useAppConnectionSync({api,loaded,setWorkspace}){
  return useCallback(accounts=>{const owner=appConnectionOwner();setWorkspace(previous=>{const connectors=mergeAppConnectors(previous.connectors,accounts,owner);return JSON.stringify(connectors)===JSON.stringify(previous.connectors)?previous:{...previous,connectors};});},[setWorkspace]);
@@ -34,7 +75,7 @@ export function AppConnections({api,sync,connectors,toggleConnector}){
  const refresh=useCallback(async()=>{const value=await request('list');setData(value);syncRef.current(value.accounts);return value;},[request]);
  useEffect(()=>{void refresh().catch(error=>setStatus({error:true,text:error.message}));},[refresh]);
  useEffect(()=>{if(!flow)return;let stopped=false,timer;const poll=async()=>{try{const result=await request('status',{flow:flow.id});if(stopped)return;if(result.status==='connected'){setFlow(null);setBusy('');await refresh();setStatus({text:'Account connected. You can adjust agent access in Agent profile → Connectors.'});return;}if(result.status==='failed')throw new Error(result.error||'Sign-in failed.');timer=setTimeout(poll,1500);}catch(error){if(!stopped){setFlow(null);setBusy('');setStatus({error:true,text:error.message});}}};void poll();return()=>{stopped=true;clearTimeout(timer);};},[flow,request,refresh]);
- function open(service){setDialog(service);setMethod('oauth');setClientId(data.clients[service.provider]?.clientId||'');setSecret('');setToken('');setDrafts(false);setStatus(null);}
+ function open(service){setDialog(service);setMethod(tokenDefaultApps.has(service.id)?'token':'oauth');setClientId(data.clients[service.provider]?.clientId||'');setSecret('');setToken('');setDrafts(service.id!=='gmail'&&Boolean(writeToggleLabels[service.id]));setStatus(null);}
  async function work(key,fn){setBusy(key);setStatus(null);try{await fn();}catch(error){setStatus({error:true,text:error.message});}finally{setBusy(current=>current===key?'':current);}}
  function beginSignIn(result,name){
   window.open(result.url,'_blank','noopener,noreferrer');
@@ -61,7 +102,7 @@ export function AppConnections({api,sync,connectors,toggleConnector}){
   });
  }
  async function connect(event){event.preventDefault();const service=dialog;await work(service.id,async()=>{
-  if(method==='token'){await request('token',{service:service.id,token});setToken('');setDialog(null);await refresh();setStatus({text:service.name+' connected.'});return;}
+  if(method==='token'){await request('token',{service:service.id,token,draftAccess:drafts});setToken('');setDialog(null);await refresh();setStatus({text:service.name+' connected.'});return;}
   if(!data.clients[service.provider]?.managed&&(!data.clients[service.provider]?.configured||clientId!==data.clients[service.provider]?.clientId||secret)){const value=await request('configure',{provider:service.provider,clientId,clientSecret:secret});setData(value);setSecret('');}
   const result=await request('connect',{service:service.id,draftAccess:drafts});
   beginSignIn(result,service.name);setDialog(null);
@@ -154,13 +195,16 @@ export function AppConnections({api,sync,connectors,toggleConnector}){
   </Dialog>}
   {dialog&&<Dialog title={'Connect '+dialog.name} close={()=>{if(!busy){setDialog(null);setSecret('');setToken('');}}} className="app-connect-dialog"><form onSubmit={connect}>
    <div className="app-connect-intro"><AppIcon service={dialog}/><div><strong>{dialog.name}</strong><p>{dialog.description}</p></div></div>
-   {['notion','github'].includes(dialog.id)&&<div className="apps-filters" role="group" aria-label="Connection method"><button type="button" className={method==='oauth'?'selected':''} onClick={()=>setMethod('oauth')}><Link2 size={14}/> Sign in with OAuth</button><button type="button" className={method==='token'?'selected':''} onClick={()=>setMethod('token')}><KeyRound size={14}/> Access token</button></div>}
+   {tokenApps.has(dialog.id)&&<div className="apps-filters" role="group" aria-label="Connection method"><button type="button" className={method==='token'?'selected':''} onClick={()=>setMethod('token')}><KeyRound size={14}/> Access token</button><button type="button" className={method==='oauth'?'selected':''} onClick={()=>setMethod('oauth')}><Link2 size={14}/> Sign in with OAuth</button></div>}
    {method==='oauth'?<>{!data.clients[dialog.provider]?.managed&&<><p className="field-note">{data.clients[dialog.provider]?.configured?'OAuth is configured. Continue to sign in, or update the app credentials below.':'One-time setup: create an OAuth app with this provider, then sign in. Google apps share the same OAuth configuration.'}</p><a className="apps-setup-link" href={guides[dialog.provider]} target="_blank" rel="noreferrer"><Settings2 size={14}/>Open {dialog.provider==='google'?'Google Cloud':dialog.name} developer settings<ArrowUpRight size={13}/></a>
     <label>Redirect URI<div className="apps-redirect"><code>{window.location.origin+'/api/apps/callback'}</code><button className="text-btn" type="button" onClick={()=>void copyText(window.location.origin+'/api/apps/callback').then(()=>setStatus({text:'Redirect URI copied.'})).catch(()=>setStatus({error:true,text:'Select and copy the redirect URI.'}))}>Copy</button></div></label>
     <label>Client ID<input autoComplete="off" required value={clientId} onChange={e=>setClientId(e.target.value)} placeholder="OAuth client ID"/></label><label>Client secret <span className="optional">{data.clients[dialog.provider]?.configured?'Saved · leave blank to keep':dialog.provider==='google'?'If required by your OAuth client':''}</span><input type="password" autoComplete="new-password" value={secret} onChange={e=>setSecret(e.target.value)} placeholder={data.clients[dialog.provider]?.configured?'••••••••':'OAuth client secret'}/></label></>}
-    {dialog.id==='gmail'&&<label className="check-row"><input type="checkbox" checked={drafts} onChange={e=>setDrafts(e.target.checked)}/><span>Allow creating, editing and sending Gmail drafts.</span></label>}
-    <p className="field-note">{dialog.provider==='google'?(data.clients.google?.managed?'Sign in with the Google account you want this workspace to use.':'Enable the matching Gmail, Drive or Calendar API in Google Cloud. Add your account as a test user when the consent screen is in testing.'):dialog.id==='notion'?'Select the Notion pages this connection may read during sign-in.':'OAuth reads public repositories. Use a fine-grained token with read access for selected private repositories.'}</p>
-   </>:<><label>Access token<input required type="password" autoComplete="new-password" value={token} onChange={e=>setToken(e.target.value)} placeholder={dialog.id==='notion'?'Notion internal connection or personal token':'GitHub fine-grained personal access token'}/></label><p className="field-note">{dialog.id==='notion'?'Share the pages with your Notion connection first.':'Grant read access to the repositories, Contents, Issues and Pull requests you want this agent to use.'}</p></>}
+    {writeToggleLabels[dialog.id]&&<label className="check-row"><input type="checkbox" checked={drafts} onChange={e=>setDrafts(e.target.checked)}/><span>{writeToggleLabels[dialog.id]}</span></label>}
+    <p className="field-note">{dialog.provider==='google'?(data.clients.google?.managed?'Sign in with the Google account you want this workspace to use.':'Enable the matching Gmail, Drive or Calendar API in Google Cloud. Add your account as a test user when the consent screen is in testing.'):(oauthNotes[dialog.id]||oauthNotes.github)}</p>
+   </>:<><a className="apps-setup-link" href={guides[dialog.provider]} target="_blank" rel="noreferrer"><Settings2 size={14}/>Open {dialog.name} token settings<ArrowUpRight size={13}/></a>
+    <label>Access token<input required type="password" autoComplete="new-password" value={token} onChange={e=>setToken(e.target.value)} placeholder={tokenPlaceholders[dialog.id]||'Personal access token'}/></label>
+    {writeToggleLabels[dialog.id]&&<label className="check-row"><input type="checkbox" checked={drafts} onChange={e=>setDrafts(e.target.checked)}/><span>{writeToggleLabels[dialog.id]}</span></label>}
+    <p className="field-note">{tokenNotes[dialog.id]}</p></>}
    <Status message={status}/><div className="dialog-actions"><Button onClick={()=>setDialog(null)} disabled={!!busy}>Cancel</Button><Button type="submit" variant="primary" disabled={!!busy}>{busy?'Connecting…':method==='oauth'?'Continue to sign in':'Connect account'}</Button></div>
   </form></Dialog>}
  </section>;
